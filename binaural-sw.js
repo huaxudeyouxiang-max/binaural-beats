@@ -1,5 +1,5 @@
-const CACHE = "binaural-v4";
-const ASSETS = ["./binaural-beats.html", "./binaural.webmanifest", "./icon-192.png", "./icon-512.png"];
+const CACHE = "binaural-v5";
+const ASSETS = ["./binaural-beats.html", "./binaural.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png"];
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }).then(function(){ return self.skipWaiting(); }));
 });

@@ -6,7 +6,7 @@
 <title>双耳节拍 · 中文版</title>
 <meta name="theme-color" content="#0b0e14">
 <link rel="icon" href="./icon-192.png">
-<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -37,6 +37,8 @@
   header{display:flex;align-items:center;justify-content:flex-end;margin-bottom:4px}
   .theme-btn{background:var(--btn-bg);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:inherit;transition:color .15s,border-color .15s}
   .theme-btn:hover{color:var(--text);border-color:var(--accent)}
+  .fab{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--play-text);font-size:19px;line-height:44px;text-align:center;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.38);opacity:.92;cursor:pointer;z-index:30;display:none}
+  @media (max-width:860px){.fab{display:block}}
   .tag{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
   .tag.hot{color:var(--warn);border-color:var(--warn);background:var(--tag-hot-bg)}
   .grid{display:grid;grid-template-columns:0.74fr 1.26fr;gap:16px}
@@ -158,8 +160,8 @@
     .grid{display:flex;flex-direction:column;gap:10px}
     .left-col{display:contents}
     .stage{order:1}
-    .panel{order:2}
-    .cfg{order:3}
+    .cfg{order:2}
+    .panel{order:3}
     .freq{order:4}
     .notes{order:5}
     .cols{grid-template-columns:1fr}
@@ -289,8 +291,7 @@
         <button data-min="0" class="on">不限</button>
         <button data-min="15">15 分钟</button>
         <button data-min="30">30 分钟</button>
-        <button data-min="45">45 分钟</button>
-        <button data-min="60">60 分钟</button>
+        <button data-min="-1">自定义</button>
       </div>
       <div id="timerText"></div>
 
@@ -328,6 +329,8 @@
     </section>
   </div>
 </div>
+
+<button id="fabInstall" class="fab" aria-label="安装到桌面">⤓</button>
 
 <script>
 (function(){
@@ -1204,12 +1207,34 @@
     if (musicBus && ctx && state.musicOn) { musicBus.gain.setTargetAtTime(state.musicVol / 100, ctx.currentTime, 0.05); }
   });
 
+  function syncTimerButtons(){
+    var btns = document.querySelectorAll("#timers button");
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i], v = parseInt(b.dataset.min, 10);
+      if (v < 0) {
+        var custom = state.timerMin > 0 && state.timerMin !== 15 && state.timerMin !== 30;
+        b.textContent = custom ? (state.timerMin + " 分钟") : "自定义";
+        b.classList.toggle("on", custom);
+      } else {
+        b.classList.toggle("on", i === 0 ? state.timerMin === 0 : v === state.timerMin);
+      }
+    }
+  }
   $("#timers").addEventListener("click", function(e){
     var btn = e.target.closest("button");
     if (!btn) { return; }
-    state.timerMin = parseInt(btn.dataset.min, 10);
-    var all = document.querySelectorAll("#timers button");
-    for (var i = 0; i < all.length; i++) { all[i].classList.toggle("on", all[i] === btn); }
+    var v = parseInt(btn.dataset.min, 10);
+    if (v < 0) {
+      var cur = state.timerMin > 0 ? state.timerMin : 30;
+      var raw = window.prompt("定时多少分钟后自动停止？（1–300 分钟）", String(cur));
+      if (raw === null) { return; }
+      var n = parseInt(raw, 10);
+      if (!(n >= 1 && n <= 300)) { alert("请输入 1 到 300 之间的整数分钟数。"); return; }
+      state.timerMin = n;
+    } else {
+      state.timerMin = v;
+    }
+    syncTimerButtons();
     if (state.playing) { startTimer(); }
   });
 
@@ -1256,11 +1281,8 @@
     $("#carrier").value = String(c.carrier);
     $("#carrierVal").textContent = c.carrier + " Hz";
     setVolume(c.volume);
-    state.timerMin = c.timerMin;
-    var tbtns = document.querySelectorAll("#timers button");
-    for (var ti = 0; ti < tbtns.length; ti++) {
-      tbtns[ti].classList.toggle("on", parseInt(tbtns[ti].dataset.min, 10) === c.timerMin);
-    }
+    state.timerMin = c.timerMin || 0;
+    if (typeof syncTimerButtons === "function") { syncTimerButtons(); }
     if (state.playing) { startTimer(); }
     state.bgVol = c.bgVol;
     $("#bgVol").value = String(c.bgVol);
@@ -1358,16 +1380,31 @@
   window.addEventListener("appinstalled", function(){
     deferredPrompt = null;
   });
-  var installBtn = document.getElementById("installBtn");
-  if (installBtn) {
-    installBtn.addEventListener("click", function(){
-      if (!deferredPrompt) {
-        alert("安装需要以 http 方式打开：先双击同目录的「启动本地服务.bat」，再用浏览器打开 http://localhost:8080/binaural-beats.html，然后点这个按钮。");
-        return;
-      }
+  var standalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+  function doInstall(){
+    if (deferredPrompt) {
       deferredPrompt.prompt();
       deferredPrompt.userChoice.then(function(){ deferredPrompt = null; });
-    });
+      return;
+    }
+    var ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua)) {
+      alert("iPhone：用 Safari 打开本页，点底部的「分享」按钮，选「添加到主屏幕」。");
+    } else if (/Android/i.test(ua)) {
+      alert("Android：点浏览器右上角的菜单（⋮），选「安装应用」或「添加到主屏幕」。");
+    } else {
+      alert("电脑上点地址栏右侧的安装图标；手机上用系统浏览器打开本页，从分享或菜单里添加到主屏幕。");
+    }
+  }
+  var installBtn = document.getElementById("installBtn");
+  if (installBtn) {
+    if (standalone) { installBtn.style.display = "none"; }
+    installBtn.addEventListener("click", doInstall);
+  }
+  var fabInstall = document.getElementById("fabInstall");
+  if (fabInstall) {
+    if (standalone) { fabInstall.style.display = "none"; }
+    fabInstall.addEventListener("click", doInstall);
   }
   if (location.protocol.indexOf("http") === 0) {
     var mlink = document.createElement("link");
