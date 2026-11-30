@@ -54,13 +54,13 @@
   }
   .card{
     background:linear-gradient(180deg,var(--card-top),var(--card-bottom));
-    border:1px solid var(--line);border-radius:16px;padding:14px;
+    border:1px solid var(--line);border-radius:14px;padding:12px;
   }
-  .stage{position:relative;min-height:330px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:14px}
+  .stage{position:relative;min-height:300px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:12px}
   #viz{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .readout{position:relative;z-index:2;text-align:center;pointer-events:none;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:150px}
+  .readout{position:relative;z-index:2;text-align:center;pointer-events:none;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:130px}
   #beatBig{
-    font-size:38px;font-weight:700;line-height:1;letter-spacing:-2px;
+    font-size:34px;font-weight:700;line-height:1;letter-spacing:-2px;
     font-variant-numeric:tabular-nums;
     background:linear-gradient(90deg,var(--accent),var(--accent2));
     -webkit-background-clip:text;background-clip:text;color:transparent;
@@ -68,18 +68,18 @@
   .unit{font-size:12px;color:var(--muted);margin-top:6px;letter-spacing:1px}
   #stateText{margin-top:8px;font-size:12px;color:var(--accent);min-height:16px;letter-spacing:.5px}
   .section-title{font-size:13.5px;color:var(--muted);letter-spacing:1.5px;margin:2px 0 10px}
-  .section-title:not(:first-child){margin-top:24px}
+  .section-title:not(:first-child){margin-top:16px}
   .presets{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
   .presets button{
-    background:var(--btn-bg);border:1px solid var(--line);border-radius:11px;
-    padding:12px 5px;text-align:center;color:var(--text);cursor:pointer;
+    background:var(--btn-bg);border:1px solid var(--line);border-radius:10px;
+    padding:10px 4px;text-align:center;color:var(--text);cursor:pointer;
     font-family:inherit;transition:background .15s,border-color .15s;
   }
   .presets button:hover{background:var(--btn-hover);border-color:var(--muted)}
   .presets button.on{background:var(--on-bg);border-color:var(--accent);box-shadow:0 0 16px rgba(94,234,212,.12)}
   .presets .hz{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
   .presets .nm{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;letter-spacing:0}
-  .row{display:flex;align-items:center;gap:8px;margin:12px 0;font-size:14.5px;color:var(--muted)}
+  .row{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;color:var(--muted)}
   .row span{width:36px;flex:none}
   .row input[type=range]{flex:1;min-width:0;height:4px;accent-color:var(--accent);cursor:pointer}
   .row b{width:66px;text-align:right;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
@@ -95,7 +95,7 @@
   .timer-row button.on{color:var(--accent);border-color:var(--accent);background:var(--on-bg)}
   #timerText{font-size:11.5px;color:var(--warn);margin-top:8px;min-height:16px}
   .chips{display:flex;gap:6px;flex-wrap:wrap}
-  .chips button{background:var(--btn-bg);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 16px;font-size:13.5px;cursor:pointer;font-family:inherit;transition:background .15s,border-color .15s}
+  .chips button{background:var(--btn-bg);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;transition:background .15s,border-color .15s}
   .chips button:hover{border-color:var(--muted)}
   .chips button.on{color:var(--accent);border-color:var(--accent);background:var(--on-bg)}
   .music-row{display:flex;align-items:center;gap:8px;margin-top:10px}
@@ -154,32 +154,51 @@
   th{color:var(--muted);font-weight:500}
   td:first-child{color:var(--text)}
   .foot{margin-top:8px;font-size:11px;color:var(--muted);line-height:1.6}
-  @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:860px){
-    .left-col .page-title{order:0}
-    .left-col .stage{order:1}
-    .left-col .cfg{order:2}
-    .left-col .freq{order:3}
-    .left-col details.notes{order:4}
+    .grid{display:flex;flex-direction:column;gap:10px}
+    .left-col{display:contents}
+    .stage{order:1}
+    .panel{order:2}
+    .cfg{order:3}
+    .freq{order:4}
+    .notes{order:5}
+    .cols{grid-template-columns:1fr}
+  }
+  @media (min-width:861px){
+    .left-col > .stage{order:1;flex:1}
+    .left-col > .cfg{order:2}
+    .left-col > .freq{order:3}
+    .left-col > .notes{order:4}
   }
   @media (max-width:640px){
     body{padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
     .page-title{font-size:20px}
-    .grid{gap:12px}
+    .grid{gap:10px}
     .presets{grid-template-columns:repeat(3,minmax(0,1fr))}
     .carriers{grid-template-columns:minmax(0,1fr);gap:0}
     .carrier-item .clab{width:78px}
-    .chips button{padding:8px 12px;font-size:12.5px;min-height:38px}
-    .timer-row button{padding:9px 14px;font-size:13px;min-height:40px}
-    .music-row button{padding:9px 14px;min-height:40px}
-    .presets button{padding:11px 4px}
-    .section-title{font-size:12px}
-    .row{font-size:13px}
-    .row span{width:32px}
-    .row input[type=range]{height:30px}
-    #volMini{height:30px}
-    .stage{min-height:280px;padding:12px}
-    .stage-controls .row{font-size:11.5px}
+    .chips button{padding:7px 11px;font-size:12px;min-height:36px}
+    .timer-row button{padding:8px 13px;font-size:12.5px;min-height:38px}
+    .music-row button{padding:8px 13px;min-height:38px}
+    .presets button{padding:10px 4px}
+    .section-title{font-size:11.5px}
+    .row{font-size:12.5px}
+    .row span{width:30px}
+    .row input[type=range]{height:28px}
+    #volMini{height:28px}
+    .stage{min-height:250px;padding:12px}
+    .stage-controls .row{font-size:11px}
+    .play{font-size:14.5px;padding:12px}
+    .theme-btn{font-size:12px;padding:6px 11px;min-height:34px}
+    .notes .cols{gap:12px}
+    .save-row input{font-size:16px}
+    .freq table{font-size:12px}
+    .freq th,.freq td{padding:5px 4px}
+  }
+  @media (min-width:1500px){
+    .wrap{max-width:1400px}
+    .grid{grid-template-columns:0.85fr 1.15fr}
+  }
 </style>
 </head>
 <body>
