@@ -415,6 +415,8 @@
   var natureBus = {};          // 每种自然声一条总线
   var natureLoopers = {};
   var natureSeq = {};
+  var natureStream = {};   // key -> { el, node, gain } 边下边播的临时 <audio>
+  var musicStream = null;  // 同上，音乐用
   var LOOP_XFADE = 1.2;        // 交叉淡化秒数
   var theme = "light";
   var PALETTE = {
@@ -511,18 +513,29 @@
     natureSeq[key] = (natureSeq[key] || 0) + 1;
     var seq = natureSeq[key];
     if (on && state.bgOn) {
-      getLoopBuffer(key).then(function(buf){
-        if (!buf || seq !== natureSeq[key]) { return; }
-        var bus = ensureNatureBus(key);
+      var bus = ensureNatureBus(key);
+      bus.gain.setTargetAtTime(state.bgVol / 100 * 0.9, ctx.currentTime, 0.15);
+      if (bufferCache[key] && bufferCache[key].length) {
         if (!natureLoopers[key]) {
-          natureLoopers[key] = createLooper(buf, bus, LOOP_XFADE);
+          natureLoopers[key] = createLooper(bufferCache[key], bus, LOOP_XFADE);
           natureLoopers[key].start(0);
         }
-        bus.gain.setTargetAtTime(state.bgVol / 100 * 0.9, ctx.currentTime, 0.25);
+        return;
+      }
+      if (!natureStream[key]) { natureStream[key] = startStreamAudio(AUDIO_DATA[key], bus); }
+      getLoopBuffer(key).then(function(buf){
+        if (!buf || seq !== natureSeq[key]) { return; }
+        var b2 = ensureNatureBus(key);
+        if (!natureLoopers[key]) {
+          natureLoopers[key] = createLooper(buf, b2, LOOP_XFADE);
+          natureLoopers[key].start(0);
+        }
+        if (natureStream[key]) { stopStreamAudio(natureStream[key], 0.4); delete natureStream[key]; }
       });
     } else {
       if (natureBus[key] && ctx) { natureBus[key].gain.setTargetAtTime(0, ctx.currentTime, 0.2); }
       if (natureLoopers[key]) { natureLoopers[key].stop(); delete natureLoopers[key]; }
+      if (natureStream[key]) { stopStreamAudio(natureStream[key], 0.2); delete natureStream[key]; }
     }
   }
 
@@ -531,6 +544,36 @@
     Object.keys(natureLoopers).forEach(function(k){
       if (natureBus[k]) { natureBus[k].gain.setTargetAtTime(state.bgVol / 100 * 0.9, ctx.currentTime, 0.08); }
     });
+  }
+
+  // 边下边播：先用 <audio> 立刻出声，解码完成后再切到无缝循环
+  function startStreamAudio(url, bus){
+    try {
+      var el = new Audio();
+      el.src = url;
+      el.loop = true;
+      el.preload = "auto";
+      var node = ctx.createMediaElementSource(el);
+      var g = ctx.createGain();
+      g.gain.value = 0;
+      node.connect(g);
+      g.connect(bus);
+      g.gain.setTargetAtTime(1, ctx.currentTime, 0.12);
+      var p = el.play();
+      if (p && p.catch) { p.catch(function(){}); }
+      return { el: el, node: node, gain: g };
+    } catch (e) { return null; }
+  }
+  function stopStreamAudio(s, fadeSec){
+    if (!s) { return; }
+    var f = fadeSec || 0.2;
+    try { s.gain.gain.setTargetAtTime(0, ctx.currentTime, f); } catch (e) {}
+    setTimeout(function(){
+      try { s.el.pause(); } catch (e) {}
+      try { s.el.src = ""; } catch (e) {}
+      try { s.node.disconnect(); } catch (e) {}
+      try { s.gain.disconnect(); } catch (e) {}
+    }, Math.max(250, f * 4000));
   }
 
   // ---------- 无缝循环：解码成 AudioBuffer + 双缓冲交叉淡化 ----------
@@ -710,16 +753,26 @@
     if (musicLooper) { musicLooper.stop(); musicLooper = null; }
     musicActive = false;
     musicBuffer = null;
+    if (musicStream) { stopStreamAudio(musicStream, 0.15); musicStream = null; }
+    musicBus.gain.setTargetAtTime(state.musicOn ? state.musicVol / 100 : 0, ctx.currentTime, 0.08);
+    if (bufferCache[key] && bufferCache[key].length) {
+      musicBuffer = bufferCache[key];
+      startMusicLooper();
+      return;
+    }
+    musicStream = startStreamAudio(AUDIO_DATA[key], musicBus);
     getLoopBuffer(key).then(function(buf){
       if (!buf || seq !== musicSeq) { return; }
       musicBuffer = buf;
       startMusicLooper();
+      if (musicStream) { stopStreamAudio(musicStream, 0.4); musicStream = null; }
     });
   }
 
   function stopMusic(){
     musicSeq++;
     if (musicLooper) { musicLooper.stop(); musicLooper = null; }
+    if (musicStream) { stopStreamAudio(musicStream, 0.2); musicStream = null; }
     musicBuffer = null;
     musicActive = false;
     state.music = null;
@@ -852,7 +905,7 @@
     Object.keys(state.nature).forEach(function(k){
       if (state.nature[k]) { playNature(k, true); }
     });
-    if (musicBuffer && state.musicOn && !musicLooper) { startMusicLooper(); }
+    if (state.music && state.music !== "local" && state.musicOn && !musicLooper && !musicStream) { playMusic(state.music); }
     applyFreq(false);
     syncPlayUI();
     startTimer();
@@ -867,7 +920,9 @@
       master.gain.linearRampToValueAtTime(0, t + 1.0);
       Object.keys(layerGains).forEach(function(n){ rampLayer(n, false); });
       Object.keys(natureLoopers).forEach(function(k){ playNature(k, false); });
+      Object.keys(natureStream).forEach(function(k){ playNature(k, false); });
       if (musicLooper) { musicLooper.stop(); musicLooper = null; }
+      if (musicStream) { stopStreamAudio(musicStream, 0.15); musicStream = null; }
       musicActive = false;
     }
     syncPlayUI();
