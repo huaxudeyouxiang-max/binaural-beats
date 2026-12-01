@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>双耳节拍 · 中文版</title>
-<meta name="theme-color" content="#0b0e14">
+<meta name="theme-color" content="#f3f6fc">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -411,7 +411,7 @@
   var natureLoopers = {};
   var natureSeq = {};
   var LOOP_XFADE = 1.2;        // 交叉淡化秒数
-  var theme = "dark";
+  var theme = "light";
   var PALETTE = {
     dark:  { arc:"94,234,212", arc2:"129,140,248", idle:"138,151,173", dot:"#5eead4", dotIdle:"#3a465c" },
     light: { arc:"13,148,136", arc2:"99,102,241", idle:"140,150,170", dot:"#0d9488", dotIdle:"#c3cddd" }
@@ -732,7 +732,9 @@
     theme = (t === "light") ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", theme);
     $("#themeBtn").textContent = theme === "light" ? "🌙 深色" : "☀ 浅色";
-    try { localStorage.setItem("binaural-theme", theme); } catch(e) {}
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) { metaTheme.setAttribute("content", theme === "light" ? "#f3f6fc" : "#0b0e14"); }
+    try { localStorage.setItem("binaural-theme-v2", theme); } catch(e) {}
   }
 
   function ensureAudio(){
@@ -1065,8 +1067,8 @@
   fit();
   window.addEventListener("resize", fit);
   requestAnimationFrame(draw);
-  var savedTheme = "dark";
-  try { savedTheme = localStorage.getItem("binaural-theme") || "dark"; } catch(e) {}
+  var savedTheme = "light";
+  try { savedTheme = localStorage.getItem("binaural-theme-v2") || "light"; } catch(e) {}
   applyTheme(savedTheme);
   $("#themeBtn").addEventListener("click", function(){
     applyTheme(theme === "light" ? "dark" : "light");
