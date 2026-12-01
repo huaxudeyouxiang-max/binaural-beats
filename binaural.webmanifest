@@ -1,13 +1,13 @@
 {
-  "name": "双耳节拍",
-  "short_name": "双耳节拍",
-  "description": "中文双耳节拍发生器",
+  "name": "脑波调频音乐",
+  "short_name": "脑波调频",
+  "description": "中文脑波调频音乐（双耳节拍发生器）",
   "start_url": "./binaural-beats.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#0b0e14",
-  "theme_color": "#0b0e14",
+  "background_color": "#f3f6fc",
+  "theme_color": "#f3f6fc",
   "icons": [
     {
       "src": "./icon-180.png",
