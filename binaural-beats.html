@@ -336,6 +336,10 @@
 <script>
 (function(){
   "use strict";
+  window.addEventListener("error", function(ev){
+    var t = document.getElementById("stateText");
+    if (t) { t.textContent = "脚本出错：" + (ev && ev.message ? ev.message : "未知"); }
+  });
   var $ = function(s){ return document.querySelector(s); };
   var state = { playing:false, beat:8, carrier:200, volume:20, timerMin:0, timerDeadline:0, bgVol:35, musicVol:40, music:null, bgOn:true, musicOn:true, carrierVols:[60,55,50,45,40,35,30,25,20,15], layers:{ white:false, pink:false, brown:false, rain:false }, nature:{ waves:false, stream:false, birds:false, forestrain:false, heavyrain:false, library:false, studyroom:false } };
   var BUILTIN_MODES = [
@@ -1079,10 +1083,6 @@
   buildCarriers();
   renderCfgs();
   renderModes();
-  var defaultMode = null;
-  for (var mi = 0; mi < BUILTIN_MODES.length; mi++) { if (BUILTIN_MODES[mi].name === "深度睡眠") { defaultMode = BUILTIN_MODES[mi]; break; } }
-  if (!defaultMode && BUILTIN_MODES.length) { defaultMode = BUILTIN_MODES[0]; }
-  if (defaultMode) { applyCfg(defaultMode); }
   $("#beatBig").textContent = state.beat.toFixed(1);
   $("#beatVal").textContent = state.beat.toFixed(1) + " Hz";
   $("#carrierVal").textContent = state.carrier + " Hz";
@@ -1384,6 +1384,13 @@
     $("#cfgName").value = "";
     renderCfgs();
   });
+
+  try {
+    var defaultMode = null;
+    for (var mi = 0; mi < BUILTIN_MODES.length; mi++) { if (BUILTIN_MODES[mi].name === "深度睡眠") { defaultMode = BUILTIN_MODES[mi]; break; } }
+    if (!defaultMode && BUILTIN_MODES.length) { defaultMode = BUILTIN_MODES[0]; }
+    if (defaultMode) { applyCfg(defaultMode); }
+  } catch (e) {}
 
   var deferredPrompt = null;
   window.addEventListener("beforeinstallprompt", function(e){
