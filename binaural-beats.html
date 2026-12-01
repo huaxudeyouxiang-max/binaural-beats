@@ -1079,6 +1079,10 @@
   buildCarriers();
   renderCfgs();
   renderModes();
+  var defaultMode = null;
+  for (var mi = 0; mi < BUILTIN_MODES.length; mi++) { if (BUILTIN_MODES[mi].name === "深度睡眠") { defaultMode = BUILTIN_MODES[mi]; break; } }
+  if (!defaultMode && BUILTIN_MODES.length) { defaultMode = BUILTIN_MODES[0]; }
+  if (defaultMode) { applyCfg(defaultMode); }
   $("#beatBig").textContent = state.beat.toFixed(1);
   $("#beatVal").textContent = state.beat.toFixed(1) + " Hz";
   $("#carrierVal").textContent = state.carrier + " Hz";
@@ -1323,6 +1327,7 @@
     }
     if (c.music) { playMusic(c.music); } else { stopMusic(); }
     highlightPreset();
+    syncModeChips(c.name);
   }
 
 
@@ -1331,9 +1336,14 @@
     BUILTIN_MODES.forEach(function(m){
       var b = document.createElement("button");
       b.textContent = m.name;
-      b.addEventListener("click", function(){ applyCfg(m); });
+      b.dataset.mode = m.name;
+      b.addEventListener("click", function(){ applyCfg(m); syncModeChips(m.name); });
       box.appendChild(b);
     });
+  }
+  function syncModeChips(name){
+    var btns = document.querySelectorAll("#modeChips button");
+    for (var i = 0; i < btns.length; i++) { btns[i].classList.toggle("on", btns[i].dataset.mode === name); }
   }
 
   function renderCfgs(){
