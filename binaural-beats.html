@@ -82,6 +82,10 @@
   .presets button.on{background:var(--on-bg);border-color:var(--accent);box-shadow:0 0 16px rgba(94,234,212,.12)}
   .presets .hz{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
   .presets .nm{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;letter-spacing:0}
+  .mode-group{flex:0 0 100%;display:flex;align-items:center;gap:8px;margin:8px 1px 0;font-size:11.5px;color:var(--muted);letter-spacing:1.2px}
+  .mode-group:after{content:"";flex:1;height:1px;background:var(--line)}
+  .guide-now{font-size:12px;color:var(--muted);margin-top:6px;min-height:17px}
+  .guide-now b{color:var(--accent);font-weight:500}
   .row{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;color:var(--muted)}
   .row span{width:36px;flex:none}
   .row input[type=range]{flex:1;min-width:0;height:4px;accent-color:var(--accent);cursor:pointer}
@@ -260,7 +264,7 @@
         <h3>怎么用</h3>
         <p>戴上耳机，选一个频段，音量调到能听清就行。左右耳各播放一个纯音，频率差就是拍频，节拍在大脑里形成，外放听不到。</p>
         <p>背景音可以自由叠加；音乐用你自己的本地文件，循环播放，不上传。</p>
-        <p>自然声与轻音乐已内置，点一下就能播，不用联网。</p>
+        <p>自然声、轻音乐和冥想引导都已内置，点一下就能播，不用联网。冥想引导是中文人声，四段各自配合不同的双耳节拍，播一遍就停，可以随时重播。</p>
         <ul>
           <li>一次 20–60 分钟，不要整天开着</li>
           <li>音量建议不超过 50%</li>
@@ -274,7 +278,7 @@
           <li>出现头晕、心慌、烦躁，立即停止</li>
           <li>效果因人而异，研究证据有限，不能替代医疗</li>
         </ul>
-        <p class="foot">思路参考 myNoise 的双耳节拍页；页面代码为本机自写，离线可用。自然声：Chosic（CC0）、archive.org 上 Peter Cusack 的图书馆录音（CC BY-SA 3.0）、Mixkit 自习室环境声。轻音乐：Scott Buckley《Reverie》、Matthew C. Wright《Sleeping Alone》、Alexander Nakarada《Forest Walk》，均为 CC BY 4.0。</p>
+        <p class="foot">思路参考 myNoise 的双耳节拍页；页面代码为本机自写，离线可用。自然声：Chosic（CC0）、archive.org 上 Peter Cusack 的图书馆录音（CC BY-SA 3.0）、Mixkit 自习室环境声。轻音乐：Scott Buckley《Reverie》、Matthew C. Wright《Sleeping Alone》、Alexander Nakarada《Forest Walk》，均为 CC BY 4.0。冥想引导为本机合成的中文人声，引导词自写。</p>
       </div>
     </div>
     </details>
@@ -327,6 +331,16 @@
       <input type="file" id="musicFile" accept="audio/*" hidden>
       <div class="row"><span>音乐</span><button class="sw on" id="musicSwitch" title="开关音乐"></button><input type="range" id="musicVol" min="0" max="100" step="1" value="40"><b id="musicVolVal">40%</b></div>
 
+      <div class="section-title">冥想引导（人声）</div>
+      <div class="chips" id="guideChips">
+        <button data-guide="guide_sleep">睡眠引导</button>
+        <button data-guide="guide_focus">正念专注</button>
+        <button data-guide="guide_fatigue">疲劳缓解</button>
+        <button data-guide="guide_anxiety">降低焦虑</button>
+      </div>
+      <div class="row"><span>引导</span><button class="sw on" id="guideSwitch" title="开关人声引导"></button><input type="range" id="guideVol" min="0" max="100" step="1" value="85"><b id="guideVolVal">85%</b></div>
+      <div id="guideNow" class="guide-now">未选择</div>
+
     </section>
   </div>
 </div>
@@ -341,7 +355,7 @@
     if (t) { t.textContent = "脚本出错：" + (ev && ev.message ? ev.message : "未知"); }
   });
   var $ = function(s){ return document.querySelector(s); };
-  var state = { playing:false, beat:8, carrier:200, volume:20, timerMin:0, timerDeadline:0, bgVol:35, musicVol:40, music:null, bgOn:true, musicOn:true, carrierVols:[60,55,50,45,40,35,30,25,20,15], layers:{ white:false, pink:false, brown:false, rain:false }, nature:{ waves:false, stream:false, birds:false, forestrain:false, heavyrain:false, library:false, studyroom:false } };
+  var state = { playing:false, beat:8, carrier:200, volume:20, timerMin:0, timerDeadline:0, bgVol:35, musicVol:40, music:null, guide:null, guideVol:85, guideOn:true, bgOn:true, musicOn:true, carrierVols:[60,55,50,45,40,35,30,25,20,15], layers:{ white:false, pink:false, brown:false, rain:false }, nature:{ waves:false, stream:false, birds:false, forestrain:false, heavyrain:false, library:false, studyroom:false } };
   var BUILTIN_MODES = [
     { name: "深度睡眠", beat: 1, carrier: 180, volume: 16, timerMin: 60, bgVol: 30, musicVol: 30, music: null,
       carrierVols: [72,55,35,15,0,0,0,0,0,0],
@@ -386,7 +400,23 @@
     { name: "提神警觉", beat: 32, carrier: 240, volume: 22, timerMin: 10, bgVol: 20, musicVol: 20, music: null,
       carrierVols: [30,36,42,48,50,50,46,40,34,28],
       layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } }
+      nature: { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } },
+    { name: "睡眠引导", guide: "guide_sleep", beat: 2, carrier: 170, volume: 14, timerMin: 30, bgVol: 20, musicVol: 0, music: null,
+      carrierVols: [72,58,42,20,8,0,0,0,0,0],
+      layers: { white: false, pink: false, brown: true, rain: false },
+      nature: { waves: false, stream: false, birds: false, forestrain: true, heavyrain: true, library: false, studyroom: false } },
+    { name: "正念专注", guide: "guide_focus", beat: 10, carrier: 200, volume: 18, timerMin: 20, bgVol: 16, musicVol: 0, music: null,
+      carrierVols: [46,48,50,46,40,30,22,15,9,4],
+      layers: { white: false, pink: false, brown: false, rain: false },
+      nature: { waves: false, stream: true, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } },
+    { name: "疲劳缓解", guide: "guide_fatigue", beat: 5, carrier: 190, volume: 16, timerMin: 25, bgVol: 18, musicVol: 0, music: null,
+      carrierVols: [62,56,48,34,20,10,4,0,0,0],
+      layers: { white: false, pink: false, brown: false, rain: false },
+      nature: { waves: true, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } },
+    { name: "降低焦虑", guide: "guide_anxiety", beat: 8, carrier: 200, volume: 16, timerMin: 20, bgVol: 18, musicVol: 0, music: null,
+      carrierVols: [56,52,48,40,28,18,10,4,0,0],
+      layers: { white: false, pink: false, brown: false, rain: false },
+      nature: { waves: false, stream: false, birds: false, forestrain: true, heavyrain: false, library: false, studyroom: false } }
   ];
 
   var presets = [
@@ -405,7 +435,7 @@
   var ctx = null, merger = null, master = null, gainL = null, gainR = null;
   var carrierOscs = [], carrierGains = [], bgMaster = null, layerGains = {};
   var LAYER_BASE = { rain:0.12, white:0.10, pink:0.16, brown:0.22 };
-  var AUDIO_DATA = {"waves":"./audio/ocean-waves.mp3","stream":"./audio/forest-stream.mp3","birds":"./audio/forest-birds.mp3","forestrain":"./audio/rain-forest.mp3","heavyrain":"./audio/heavy-rain.mp3","library":"./audio/library.mp3","studyroom":"./audio/studyroom-new.mp3","reverie":"./audio/reverie.mp3","sleeping":"./audio/sleeping-alone.mp3","forestwalk":"./audio/forest-walk.mp3"};
+  var AUDIO_DATA = {"waves":"./audio/ocean-waves.mp3","stream":"./audio/forest-stream.mp3","birds":"./audio/forest-birds.mp3","forestrain":"./audio/rain-forest.mp3","heavyrain":"./audio/heavy-rain.mp3","library":"./audio/library.mp3","studyroom":"./audio/studyroom-new.mp3","reverie":"./audio/reverie.mp3","sleeping":"./audio/sleeping-alone.mp3","forestwalk":"./audio/forest-walk.mp3","guide_sleep":"./audio/guide-sleep.mp3","guide_focus":"./audio/guide-focus.mp3","guide_fatigue":"./audio/guide-fatigue.mp3","guide_anxiety":"./audio/guide-anxiety.mp3"};
   var bufferCache = {};        // key -> AudioBuffer 或解码中的 Promise
   var musicBus = null;         // 音乐总线 -> 分析器 -> 输出
   var musicBuffer = null;      // 当前音乐（已裁剪首尾）
@@ -779,6 +809,110 @@
     highlightMusic();
   }
 
+  // ---------- 冥想引导（人声，一次性播放） ----------
+  var guideBus = null, guideEl = null, guideNode = null, guideSeq = 0, guideActive = false, guideKey = null;
+
+  function ensureGuideBus(){
+    if (!ctx) { return null; }
+    if (!guideBus) {
+      guideBus = ctx.createGain();
+      guideBus.gain.value = state.guideOn ? state.guideVol / 100 : 0;
+      guideBus.connect(ctx.destination);
+    }
+    return guideBus;
+  }
+
+  function stopGuide(){
+    guideSeq++;
+    if (guideEl) {
+      var el = guideEl;
+      guideEl = null;
+      try { el.pause(); } catch (e) {}
+      setTimeout(function(){ try { el.src = ""; } catch (e) {} }, 400);
+    }
+    if (guideNode) {
+      try { guideNode.disconnect(); } catch (e) {}
+      guideNode = null;
+    }
+    guideKey = null;
+    if (guideBus && ctx) { guideBus.gain.setTargetAtTime(0, ctx.currentTime, 0.08); }
+    guideActive = false;
+    syncGuideUI();
+  }
+
+  function pauseGuide(){
+    if (!guideEl) { return; }
+    if (guideBus && ctx) { guideBus.gain.setTargetAtTime(0, ctx.currentTime, 0.1); }
+    try { guideEl.pause(); } catch (e) {}
+    guideActive = false;
+    syncGuideUI();
+  }
+
+  function playGuide(key){
+    if (!AUDIO_DATA || !AUDIO_DATA[key]) { return; }
+    ensureAudio();
+    var bus = ensureGuideBus();
+    if (!bus) { return; }
+    if (guideEl && guideKey === key && !guideEl.ended) {
+      bus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 : 0, ctx.currentTime, 0.2);
+      var pr = guideEl.play();
+      if (pr && pr.catch) { pr.catch(function(){}); }
+      guideActive = true;
+      syncGuideChips();
+      syncGuideUI();
+      return;
+    }
+    stopGuide();
+    var seq = ++guideSeq;
+    var el = new Audio();
+    el.src = AUDIO_DATA[key];
+    el.loop = false;
+    el.preload = "auto";
+    el.addEventListener("ended", function(){
+      if (seq === guideSeq) { guideActive = false; syncGuideUI(); }
+    });
+    el.addEventListener("error", function(){
+      if (seq === guideSeq) { guideActive = false; syncGuideUI(); }
+    });
+    try {
+      guideNode = ctx.createMediaElementSource(el);
+      guideNode.connect(bus);
+    } catch (e) {}
+    bus.gain.cancelScheduledValues(ctx.currentTime);
+    bus.gain.setValueAtTime(0, ctx.currentTime);
+    bus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 : 0, ctx.currentTime, 0.25);
+    var p = el.play();
+    if (p && p.catch) {
+      p.catch(function(){ if (seq === guideSeq) { guideActive = false; syncGuideUI(); } });
+    }
+    guideEl = el;
+    guideKey = key;
+    guideActive = true;
+    state.guide = key;
+    syncGuideChips();
+    syncGuideUI();
+  }
+
+  function guideLabel(key){
+    var map = { guide_sleep: "睡眠引导", guide_focus: "正念专注", guide_fatigue: "疲劳缓解", guide_anxiety: "降低焦虑" };
+    return map[key] || "";
+  }
+
+  function syncGuideChips(){
+    var btns = document.querySelectorAll("#guideChips button");
+    for (var i = 0; i < btns.length; i++) { btns[i].classList.toggle("on", btns[i].dataset.guide === state.guide); }
+  }
+
+  function syncGuideUI(){
+    var el = $("#guideNow");
+    if (!el) { return; }
+    if (!state.guide) { el.textContent = "未选择"; return; }
+    var nm = guideLabel(state.guide);
+    if (guideActive) { el.innerHTML = "正在播放：<b>" + nm + "</b>"; }
+    else if (state.playing && state.guideOn) { el.innerHTML = "准备播放：<b>" + nm + "</b>"; }
+    else { el.innerHTML = "已选：<b>" + nm + "</b>（点上面的按钮可重播）"; }
+  }
+
   function highlightMusic(){
     var btns = document.querySelectorAll("#musicChips button");
     for (var i = 0; i < btns.length; i++) {
@@ -906,6 +1040,7 @@
       if (state.nature[k]) { playNature(k, true); }
     });
     if (state.music && state.music !== "local" && state.musicOn && !musicLooper && !musicStream) { playMusic(state.music); }
+    if (state.guide && state.guideOn) { playGuide(state.guide); }
     applyFreq(false);
     syncPlayUI();
     startTimer();
@@ -924,6 +1059,7 @@
       if (musicLooper) { musicLooper.stop(); musicLooper = null; }
       if (musicStream) { stopStreamAudio(musicStream, 0.15); musicStream = null; }
       musicActive = false;
+      pauseGuide();
     }
     syncPlayUI();
     clearInterval(timerId);
@@ -1144,6 +1280,9 @@
   $("#volVal").textContent = state.volume + "%";
   $("#bgVolVal").textContent = state.bgVol + "%";
   $("#musicVolVal").textContent = state.musicVol + "%";
+  $("#guideVolVal").textContent = state.guideVol + "%";
+  $("#guideSwitch").classList.toggle("on", state.guideOn);
+  syncGuideUI();
 
   $("#beat").addEventListener("input", function(e){
     state.beat = parseFloat(e.target.value);
@@ -1269,6 +1408,37 @@
     if (musicBus && ctx && state.musicOn) { musicBus.gain.setTargetAtTime(state.musicVol / 100, ctx.currentTime, 0.05); }
   });
 
+  $("#guideChips").addEventListener("click", function(e){
+    var btn = e.target.closest("button");
+    if (!btn) { return; }
+    var k = btn.dataset.guide;
+    if (!k) { return; }
+    if (!state.guideOn) { setGuideOn(true); }
+    var mode = null;
+    for (var i = 0; i < BUILTIN_MODES.length; i++) { if (BUILTIN_MODES[i].guide === k) { mode = BUILTIN_MODES[i]; break; } }
+    if (mode) { applyCfg(mode); syncModeChips(mode.name); }
+    if (!state.playing) { startPlayback(); }
+    if (!mode) { playGuide(k); }
+  });
+
+  function setGuideOn(on){
+    state.guideOn = on;
+    $("#guideSwitch").classList.toggle("on", on);
+    if (!ctx) { return; }
+    if (!on) {
+      stopGuide();
+    } else if (state.guide && state.playing) {
+      playGuide(state.guide);
+    }
+  }
+  $("#guideSwitch").addEventListener("click", function(){ setGuideOn(!state.guideOn); });
+
+  $("#guideVol").addEventListener("input", function(e){
+    state.guideVol = parseInt(e.target.value, 10);
+    $("#guideVolVal").textContent = state.guideVol + "%";
+    if (guideBus && ctx) { guideBus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 : 0, ctx.currentTime, 0.05); }
+  });
+
   function syncTimerButtons(){
     var btns = document.querySelectorAll("#timers button");
     for (var i = 0; i < btns.length; i++) {
@@ -1317,6 +1487,8 @@
       beat: state.beat, carrier: state.carrier, volume: state.volume,
       timerMin: state.timerMin, bgVol: state.bgVol, musicVol: state.musicVol,
       music: (state.music && state.music !== "local") ? state.music : null,
+      guide: state.guide,
+      guideVol: state.guideVol,
       carrierVols: state.carrierVols.slice(),
       layers: JSON.parse(JSON.stringify(state.layers)),
       nature: JSON.parse(JSON.stringify(state.nature))
@@ -1381,6 +1553,16 @@
       });
     }
     if (c.music) { playMusic(c.music); } else { stopMusic(); }
+    state.guide = c.guide || null;
+    if (typeof c.guideVol === "number") { state.guideVol = c.guideVol; }
+    $("#guideVol").value = String(state.guideVol);
+    $("#guideVolVal").textContent = state.guideVol + "%";
+    if (state.playing) {
+      if (state.guide && state.guideOn) { playGuide(state.guide); } else { stopGuide(); }
+    } else {
+      syncGuideChips();
+      syncGuideUI();
+    }
     highlightPreset();
     syncModeChips(c.name);
   }
@@ -1388,13 +1570,23 @@
 
   function renderModes(){
     var box = $("#modeChips");
-    BUILTIN_MODES.forEach(function(m){
+    function addBtn(m){
       var b = document.createElement("button");
       b.textContent = m.name;
       b.dataset.mode = m.name;
       b.addEventListener("click", function(){ applyCfg(m); syncModeChips(m.name); });
       box.appendChild(b);
-    });
+    }
+    var normal = [], guided = [];
+    BUILTIN_MODES.forEach(function(m){ (m.guide ? guided : normal).push(m); });
+    normal.forEach(addBtn);
+    if (guided.length) {
+      var lab = document.createElement("div");
+      lab.className = "mode-group";
+      lab.textContent = "冥想引导";
+      box.appendChild(lab);
+      guided.forEach(addBtn);
+    }
   }
   function syncModeChips(name){
     var btns = document.querySelectorAll("#modeChips button");
