@@ -86,6 +86,14 @@
   .mode-group:after{content:"";flex:1;height:1px;background:var(--line)}
   .guide-now{font-size:12px;color:var(--muted);margin-top:6px;min-height:17px}
   .guide-now b{color:var(--accent);font-weight:500}
+  .breath-overlay{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--card);border-radius:14px}
+  .breath-overlay.on{display:flex}
+  .breath-ring{width:168px;height:168px;border-radius:50%;border:2px solid var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 0 30px rgba(94,234,212,.16);transition:transform .35s ease}
+  .breath-ring span{font-size:15px;color:var(--accent);letter-spacing:5px}
+  .breath-ring b{font-size:40px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--text)}
+  .breath-remain{font-size:12px;color:var(--muted);letter-spacing:.5px}
+  .breath-stop{background:var(--btn-bg);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 18px;font-size:13px;cursor:pointer;font-family:inherit}
+  .breath-stop:hover{color:var(--text);border-color:var(--accent)}
   .row{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;color:var(--muted)}
   .row span{width:36px;flex:none}
   .row input[type=range]{flex:1;min-width:0;height:4px;accent-color:var(--accent);cursor:pointer}
@@ -236,6 +244,11 @@
         <div class="unit">Hz · 拍频</div>
         <div id="stateText">已停止</div>
       </div>
+      <div id="breathOverlay" class="breath-overlay">
+        <div class="breath-ring" id="breathRing"><span id="breathLabel">吸气</span><b id="breathSec">4</b></div>
+        <div class="breath-remain" id="breathRemain"></div>
+        <button id="breathStop" class="breath-stop">结束呼吸</button>
+      </div>
       <div class="stage-controls">
         <label class="row" title="左右耳两个音的频率差，决定节拍速度与脑波频段"><span>拍频</span><input type="range" id="beat" min="1" max="40" step="0.1" value="8"><b id="beatVal">8.0 Hz</b></label>
         <label class="row" title="左右耳各自的基础音高，决定听感低沉还是明亮"><span>载波</span><input type="range" id="carrier" min="100" max="400" step="1" value="200"><b id="carrierVal">200 Hz</b></label>
@@ -265,6 +278,7 @@
         <p>戴上耳机，选一个频段，音量调到能听清就行。左右耳各播放一个纯音，频率差就是拍频，节拍在大脑里形成，外放听不到。</p>
         <p>背景音可以自由叠加；音乐用你自己的本地文件，循环播放，不上传。</p>
         <p>自然声、轻音乐和冥想引导都已内置，点一下就能播，不用联网。冥想引导是中文人声，四段各自配合不同的双耳节拍，播一遍就停，可以随时重播。</p>
+        <p>呼吸练习可以单独做：4-6、4-2-6、4-7-8 三种节奏，时长 2–10 分钟任选，屏幕上有呼吸圈和倒计时，每到换气会有一声轻提示。打开「先呼吸」后，点任一冥想模式会先做一轮呼吸，结束自动接上人声引导。</p>
         <ul>
           <li>一次 20–60 分钟，不要整天开着</li>
           <li>音量建议不超过 50%</li>
@@ -341,6 +355,23 @@
       <div class="row"><span>引导</span><button class="sw on" id="guideSwitch" title="开关人声引导"></button><input type="range" id="guideVol" min="0" max="100" step="1" value="65"><b id="guideVolVal">65%</b></div>
       <div id="guideNow" class="guide-now">未选择</div>
 
+      <div class="section-title">呼吸练习</div>
+      <div class="chips" id="breathChips">
+        <button data-breath="46">4-6 呼吸</button>
+        <button data-breath="426">4-2-6 呼吸</button>
+        <button data-breath="478">4-7-8 呼吸</button>
+      </div>
+      <div class="chips" id="breathTimes">
+        <button data-min="2">2 分钟</button>
+        <button data-min="3">3 分钟</button>
+        <button data-min="4">4 分钟</button>
+        <button data-min="5" class="on">5 分钟</button>
+        <button data-min="6">6 分钟</button>
+        <button data-min="8">8 分钟</button>
+        <button data-min="10">10 分钟</button>
+      </div>
+      <div class="row"><span>先呼吸</span><button class="sw" id="breathBefore" title="开启后，点冥想模式会先做一轮呼吸练习，再开始人声引导"></button><b id="breathBeforeVal">关</b></div>
+
     </section>
   </div>
 </div>
@@ -355,7 +386,7 @@
     if (t) { t.textContent = "脚本出错：" + (ev && ev.message ? ev.message : "未知"); }
   });
   var $ = function(s){ return document.querySelector(s); };
-  var state = { playing:false, beat:8, carrier:200, volume:20, timerMin:0, timerDeadline:0, bgVol:35, musicVol:40, music:null, guide:null, guideVol:65, guideOn:true, bgOn:true, musicOn:true, carrierVols:[60,55,50,45,40,35,30,25,20,15], layers:{ white:false, pink:false, brown:false, rain:false }, nature:{ waves:false, stream:false, birds:false, forestrain:false, heavyrain:false, library:false, studyroom:false } };
+  var state = { playing:false, beat:8, carrier:200, volume:20, timerMin:0, timerDeadline:0, bgVol:35, musicVol:40, music:null, guide:null, guideVol:65, guideOn:true, breathKey:"46", breathMin:5, breathBefore:false, bgOn:true, musicOn:true, carrierVols:[60,55,50,45,40,35,30,25,20,15], layers:{ white:false, pink:false, brown:false, rain:false }, nature:{ waves:false, stream:false, birds:false, forestrain:false, heavyrain:false, library:false, studyroom:false } };
   var BUILTIN_MODES = [
     { name: "深度睡眠", beat: 1, carrier: 180, volume: 16, timerMin: 60, bgVol: 30, musicVol: 30, music: null,
       carrierVols: [72,55,35,15,0,0,0,0,0,0],
@@ -435,7 +466,7 @@
   var ctx = null, merger = null, master = null, gainL = null, gainR = null;
   var carrierOscs = [], carrierGains = [], bgMaster = null, layerGains = {};
   var LAYER_BASE = { rain:0.12, white:0.10, pink:0.16, brown:0.22 };
-  var AUDIO_DATA = {"waves":"./audio/ocean-waves.mp3","stream":"./audio/forest-stream.mp3","birds":"./audio/forest-birds.mp3","forestrain":"./audio/rain-forest.mp3","heavyrain":"./audio/heavy-rain.mp3","library":"./audio/library.mp3","studyroom":"./audio/studyroom-new.mp3","reverie":"./audio/reverie.mp3","sleeping":"./audio/sleeping-alone.mp3","forestwalk":"./audio/forest-walk.mp3","guide_sleep":"./audio/guide-sleep.mp3","guide_focus":"./audio/guide-focus.mp3","guide_fatigue":"./audio/guide-fatigue.mp3","guide_anxiety":"./audio/guide-anxiety.mp3"};
+  var AUDIO_DATA = {"waves":"./audio/ocean-waves.mp3","stream":"./audio/forest-stream.mp3","birds":"./audio/forest-birds.mp3","forestrain":"./audio/rain-forest.mp3","heavyrain":"./audio/heavy-rain.mp3","library":"./audio/library.mp3","studyroom":"./audio/studyroom-new.mp3","reverie":"./audio/reverie.mp3","sleeping":"./audio/sleeping-alone.mp3","forestwalk":"./audio/forest-walk.mp3","guide_sleep":"./audio/guide-sleep.mp3","guide_focus":"./audio/guide-focus.mp3","guide_fatigue":"./audio/guide-fatigue.mp3","guide_anxiety":"./audio/guide-anxiety.mp3","breath_inhale":"./audio/breath-inhale.mp3","breath_hold":"./audio/breath-hold.mp3","breath_exhale":"./audio/breath-exhale.mp3"};
   var bufferCache = {};        // key -> AudioBuffer 或解码中的 Promise
   var musicBus = null;         // 音乐总线 -> 分析器 -> 输出
   var musicBuffer = null;      // 当前音乐（已裁剪首尾）
@@ -913,6 +944,123 @@
     else { el.innerHTML = "已选：<b>" + nm + "</b>（点上面的按钮可重播）"; }
   }
 
+  // ---------- 呼吸练习 ----------
+  var BREATHS = {
+    "46":  { name: "4-6 呼吸",  phases: [{ label: "吸气", sec: 4, tone: 523 }, { label: "呼气", sec: 6, tone: 349 }] },
+    "426": { name: "4-2-6 呼吸", phases: [{ label: "吸气", sec: 4, tone: 523 }, { label: "屏住", sec: 2, tone: 659 }, { label: "呼气", sec: 6, tone: 349 }] },
+    "478": { name: "4-7-8 呼吸", phases: [{ label: "吸气", sec: 4, tone: 523 }, { label: "屏住", sec: 7, tone: 659 }, { label: "呼气", sec: 8, tone: 349 }] }
+  };
+  var breath = { active: false, key: "46", min: 5, onDone: null, timer: null, phaseIdx: 0, phaseEndAt: 0, endAt: 0 };
+
+  function breathTone(freq){
+    if (!ctx) { return; }
+    try {
+      var osc = ctx.createOscillator();
+      var g = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      var t = ctx.currentTime;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.16, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 2.3);
+    } catch (e) {}
+  }
+
+  var breathVoiceEls = {};
+  function playBreathVoice(name){
+    var src = AUDIO_DATA && AUDIO_DATA["breath_" + name];
+    if (!src) { return; }
+    var el = breathVoiceEls[name];
+    if (!el) {
+      el = new Audio();
+      el.preload = "auto";
+      el.src = src;
+      breathVoiceEls[name] = el;
+    }
+    try { el.currentTime = 0; } catch (e) {}
+    el.volume = Math.min(1, (state.guideVol || 65) / 100 + 0.1);
+    var p = el.play();
+    if (p && p.catch) { p.catch(function(){}); }
+  }
+
+  function setBreathPhaseUI(ph){
+    $("#breathLabel").textContent = ph.label;
+    var ring = $("#breathRing");
+    if (ring) {
+      ring.style.transitionDuration = ph.sec + "s";
+      ring.style.transform = ph.label === "呼气" ? "scale(0.92)" : "scale(1.14)";
+    }
+    playBreathVoice(ph.label === "吸气" ? "inhale" : (ph.label === "呼气" ? "exhale" : "hold"));
+  }
+
+  function updateBreathUI(){
+    var now = Date.now();
+    var p = BREATHS[breath.key].phases;
+    var ph = p[breath.phaseIdx % p.length];
+    var secLeft = Math.max(1, Math.ceil((breath.phaseEndAt - now) / 1000));
+    $("#breathSec").textContent = secLeft;
+    var totalLeft = Math.max(0, Math.ceil((breath.endAt - now) / 1000));
+    var m = Math.floor(totalLeft / 60), s = totalLeft % 60;
+    $("#breathRemain").textContent = BREATHS[breath.key].name + " · 剩余 " + m + ":" + String(s).padStart(2, "0");
+  }
+
+  function tickBreath(){
+    if (!breath.active) { return; }
+    var now = Date.now();
+    if (now >= breath.endAt) { finishBreath(true); return; }
+    var p = BREATHS[breath.key].phases;
+    if (now >= breath.phaseEndAt) {
+      breath.phaseIdx++;
+      var ph = p[breath.phaseIdx % p.length];
+      breath.phaseEndAt = now + ph.sec * 1000;
+      setBreathPhaseUI(ph);
+    }
+    updateBreathUI();
+  }
+
+  function startBreath(key, min, onDone){
+    ensureAudio();
+    if (breath.active) { clearInterval(breath.timer); }
+    breath.key = key || state.breathKey;
+    breath.min = min || state.breathMin;
+    breath.onDone = onDone || null;
+    breath.active = true;
+    breath.phaseIdx = 0;
+    breath.endAt = Date.now() + breath.min * 60000;
+    var p = BREATHS[breath.key].phases;
+    breath.phaseEndAt = Date.now() + p[0].sec * 1000;
+    $("#breathOverlay").classList.add("on");
+    setBreathPhaseUI(p[0]);
+    updateBreathUI();
+    clearInterval(breath.timer);
+    breath.timer = setInterval(tickBreath, 200);
+  }
+
+  function finishBreath(runCallback){
+    clearInterval(breath.timer);
+    breath.timer = null;
+    var cb = breath.onDone;
+    breath.onDone = null;
+    breath.active = false;
+    $("#breathOverlay").classList.remove("on");
+    if (runCallback && cb) { setTimeout(cb, 900); }
+  }
+
+  function stopBreath(){ finishBreath(false); }
+
+  function syncBreathChips(){
+    var btns = document.querySelectorAll("#breathChips button");
+    for (var i = 0; i < btns.length; i++) { btns[i].classList.toggle("on", btns[i].dataset.breath === state.breathKey); }
+  }
+  function syncBreathTimes(){
+    var btns = document.querySelectorAll("#breathTimes button");
+    for (var i = 0; i < btns.length; i++) { btns[i].classList.toggle("on", parseInt(btns[i].dataset.min, 10) === state.breathMin); }
+  }
+
   function highlightMusic(){
     var btns = document.querySelectorAll("#musicChips button");
     for (var i = 0; i < btns.length; i++) {
@@ -1283,6 +1431,10 @@
   $("#guideVolVal").textContent = state.guideVol + "%";
   $("#guideSwitch").classList.toggle("on", state.guideOn);
   syncGuideUI();
+  syncBreathChips();
+  syncBreathTimes();
+  $("#breathBefore").classList.toggle("on", state.breathBefore);
+  $("#breathBeforeVal").textContent = state.breathBefore ? "开" : "关";
 
   $("#beat").addEventListener("input", function(e){
     state.beat = parseFloat(e.target.value);
@@ -1439,6 +1591,30 @@
     if (guideBus && ctx) { guideBus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 : 0, ctx.currentTime, 0.05); }
   });
 
+  $("#breathChips").addEventListener("click", function(e){
+    var btn = e.target.closest("button");
+    if (!btn) { return; }
+    state.breathKey = btn.dataset.breath;
+    syncBreathChips();
+    startBreath(state.breathKey, state.breathMin, null);
+  });
+
+  $("#breathTimes").addEventListener("click", function(e){
+    var btn = e.target.closest("button");
+    if (!btn) { return; }
+    state.breathMin = parseInt(btn.dataset.min, 10);
+    syncBreathTimes();
+    if (breath.active) { startBreath(state.breathKey, state.breathMin, breath.onDone); }
+  });
+
+  $("#breathBefore").addEventListener("click", function(){
+    state.breathBefore = !state.breathBefore;
+    $("#breathBefore").classList.toggle("on", state.breathBefore);
+    $("#breathBeforeVal").textContent = state.breathBefore ? "开" : "关";
+  });
+
+  $("#breathStop").addEventListener("click", function(){ stopBreath(); });
+
   function syncTimerButtons(){
     var btns = document.querySelectorAll("#timers button");
     for (var i = 0; i < btns.length; i++) {
@@ -1506,7 +1682,7 @@
       btns[i].classList.toggle("on", !!state.nature[btns[i].dataset.nature]);
     }
   }
-  function applyCfg(c){
+  function applyCfg(c, opts){
     state.beat = c.beat;
     $("#beat").value = String(c.beat);
     $("#beatVal").textContent = c.beat.toFixed(1) + " Hz";
@@ -1558,7 +1734,9 @@
     $("#guideVol").value = String(state.guideVol);
     $("#guideVolVal").textContent = state.guideVol + "%";
     if (state.playing) {
-      if (state.guide && state.guideOn) { playGuide(state.guide); } else { stopGuide(); }
+      if (!(opts && opts.noGuide)) {
+        if (state.guide && state.guideOn) { playGuide(state.guide); } else { stopGuide(); }
+      }
     } else {
       syncGuideChips();
       syncGuideUI();
@@ -1568,13 +1746,27 @@
   }
 
 
+  function pickMode(m){
+    var defer = state.breathBefore && m.guide;
+    if (defer) {
+      applyCfg(m, { noGuide: true });
+      syncModeChips(m.name);
+      startBreath(state.breathKey, state.breathMin, function(){
+        if (!state.playing) { startPlayback(); } else { playGuide(m.guide); }
+      });
+    } else {
+      applyCfg(m);
+      syncModeChips(m.name);
+    }
+  }
+
   function renderModes(){
     var box = $("#modeChips");
     function addBtn(m){
       var b = document.createElement("button");
       b.textContent = m.name;
       b.dataset.mode = m.name;
-      b.addEventListener("click", function(){ applyCfg(m); syncModeChips(m.name); });
+      b.addEventListener("click", function(){ pickMode(m); });
       box.appendChild(b);
     }
     var normal = [], guided = [];
@@ -1587,6 +1779,21 @@
       box.appendChild(lab);
       guided.forEach(addBtn);
     }
+    var lab2 = document.createElement("div");
+    lab2.className = "mode-group";
+    lab2.textContent = "呼吸法";
+    box.appendChild(lab2);
+    Object.keys(BREATHS).forEach(function(k){
+      var b = document.createElement("button");
+      b.textContent = BREATHS[k].name;
+      b.dataset.breath = k;
+      b.addEventListener("click", function(){
+        state.breathKey = k;
+        syncBreathChips();
+        startBreath(k, state.breathMin, null);
+      });
+      box.appendChild(b);
+    });
   }
   function syncModeChips(name){
     var btns = document.querySelectorAll("#modeChips button");
