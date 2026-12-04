@@ -1024,6 +1024,7 @@
 
   function startBreath(key, min, onDone){
     ensureAudio();
+    pauseGuide();
     if (breath.active) { clearInterval(breath.timer); }
     breath.key = key || state.breathKey;
     breath.min = min || state.breathMin;
@@ -1188,7 +1189,7 @@
       if (state.nature[k]) { playNature(k, true); }
     });
     if (state.music && state.music !== "local" && state.musicOn && !musicLooper && !musicStream) { playMusic(state.music); }
-    if (state.guide && state.guideOn) { playGuide(state.guide); }
+    if (state.guide && state.guideOn && !breath.active) { playGuide(state.guide); }
     applyFreq(false);
     syncPlayUI();
     startTimer();
@@ -1568,6 +1569,12 @@
     if (!state.guideOn) { setGuideOn(true); }
     var mode = null;
     for (var i = 0; i < BUILTIN_MODES.length; i++) { if (BUILTIN_MODES[i].guide === k) { mode = BUILTIN_MODES[i]; break; } }
+    if (breath.active) {
+      state.guide = k;
+      breath.onDone = function(){ if (!state.playing) { startPlayback(); } else { playGuide(k); } };
+      if (mode) { applyCfg(mode, { noGuide: true }); syncModeChips(mode.name); }
+      return;
+    }
     if (mode) { applyCfg(mode); syncModeChips(mode.name); }
     if (!state.playing) { startPlayback(); }
     if (!mode) { playGuide(k); }
@@ -1747,16 +1754,22 @@
 
 
   function pickMode(m){
-    var defer = state.breathBefore && m.guide;
-    if (defer) {
-      applyCfg(m, { noGuide: true });
-      syncModeChips(m.name);
-      startBreath(state.breathKey, state.breathMin, function(){
-        if (!state.playing) { startPlayback(); } else { playGuide(m.guide); }
-      });
-    } else {
+    var defer = !!m.guide && (state.breathBefore || breath.active);
+    if (!defer) {
       applyCfg(m);
       syncModeChips(m.name);
+      return;
+    }
+    applyCfg(m, { noGuide: true });
+    syncModeChips(m.name);
+    var start = function(){
+      if (!state.playing) { startPlayback(); } else { playGuide(m.guide); }
+    };
+    if (breath.active) {
+      breath.onDone = start;
+      syncGuideUI();
+    } else {
+      startBreath(state.breathKey, state.breathMin, start);
     }
   }
 
