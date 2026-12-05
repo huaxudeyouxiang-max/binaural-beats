@@ -1,5 +1,5 @@
-const CACHE = "binaural-v14";
-const AUDIO_CACHE = "binaural-audio-v2";
+const CACHE = "binaural-v15";
+const AUDIO_CACHE = "binaural-audio-v3";
 const ASSETS = [
   "./binaural-beats.html", "./binaural.webmanifest",
   "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
