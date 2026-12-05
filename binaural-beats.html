@@ -1,387 +1,651 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-cat="sleep" data-band="delta">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>脑波调频音乐</title>
 <meta name="apple-mobile-web-app-title" content="脑波调频音乐">
-<meta name="theme-color" content="#f3f6fc">
+<meta name="theme-color" content="#07070d">
+<meta name="color-scheme" content="dark">
 <link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   :root{
-    --bg:#0b0e14; --card:#131a27; --line:#232f44; --text:#e8eefc;
-    --muted:#8a97ad; --accent:#5eead4; --accent2:#818cf8; --warn:#fbbf24;
-    --bg-glow:#16203a; --card-top:rgba(30,38,56,.5); --card-bottom:rgba(18,23,34,.92);
-    --btn-bg:#111725; --btn-hover:#182131; --on-bg:#0f2523;
-    --note-text:#a9b4c7; --tag-hot-bg:#1a1608; --play-text:#062b26;
+    --font:"Avenir Next","Avenir","PingFang SC","Hiragino Sans GB","Microsoft YaHei UI","Noto Sans SC",sans-serif;
+    --num:"Avenir Next","Avenir","Futura","PingFang SC",sans-serif;
+    --bg:#07070d; --ink:#f4f2ff; --muted:rgba(232,228,255,.58); --faint:rgba(232,228,255,.34);
+    --glass:rgba(255,255,255,.045); --glass-2:rgba(255,255,255,.075); --stroke:rgba(255,255,255,.09); --stroke-2:rgba(255,255,255,.16);
+    --delta:#7d8cff; --theta:#b78cff; --alpha:#3fe0c5; --beta:#ffb347; --gamma:#ff6b8f;
+    --radius:24px; --dock-h:78px;
+    --c1:#6c5cff; --c2:#b06cff; --c3:#2a3bff;
   }
-  html[data-theme="light"]{
-    --bg:#f3f6fc; --bg-glow:#dfe8ff;
-    --card:#ffffff; --card-top:rgba(255,255,255,.88); --card-bottom:rgba(255,255,255,.98);
-    --line:#d9e1ef; --text:#1a2333; --muted:#65728a;
-    --accent:#0d9488; --accent2:#6366f1; --warn:#b45309;
-    --btn-bg:#f1f5fc; --btn-hover:#e8eefb; --on-bg:#e4f8f3;
-    --note-text:#3c4a60; --tag-hot-bg:#fff4d6; --play-text:#ffffff;
-  }
+  html[data-cat="focus"]   { --c1:#ff8a3d; --c2:#ff3d77; --c3:#ffc23d; }
+  html[data-cat="relax"]   { --c1:#2ee6c5; --c2:#3d8bff; --c3:#7cffb2; }
+  html[data-cat="sleep"]   { --c1:#6c5cff; --c2:#b06cff; --c3:#2a3bff; }
+  html[data-cat="meditate"]{ --c1:#c56cff; --c2:#ff6cb5; --c3:#6c7bff; }
+  html[data-cat="breath"]  { --c1:#4be1ff; --c2:#7cffb2; --c3:#3d8bff; }
+  html{ --band:var(--alpha); }
+  html[data-band="delta"]{ --band:var(--delta); }
+  html[data-band="theta"]{ --band:var(--theta); }
+  html[data-band="alpha"]{ --band:var(--alpha); }
+  html[data-band="beta"]{ --band:var(--beta); }
+  html[data-band="gamma"]{ --band:var(--gamma); }
+
   *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    background:radial-gradient(1200px 800px at 70% -10%,var(--bg-glow) 0%,var(--bg) 55%);
-    color:var(--text);min-height:100vh;padding:calc(16px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(42px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
-    font-family:"Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
-    -webkit-font-smoothing:antialiased;
-  }
-  .wrap{max-width:1220px;margin:0 auto}
-  header{display:flex;align-items:center;justify-content:flex-end;margin-bottom:4px}
-  .theme-btn{background:var(--btn-bg);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:inherit;transition:color .15s,border-color .15s}
-  .theme-btn:hover{color:var(--text);border-color:var(--accent)}
-  .fab{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:none;background:linear-gradient(135deg,var(--accent),var(--accent2));color:var(--play-text);font-size:19px;line-height:44px;text-align:center;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.38);opacity:.85;cursor:pointer;z-index:30;display:none;transition:opacity .2s}
-  @media (max-width:860px){.fab{display:block}}
-  .tag{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
-  .tag.hot{color:var(--warn);border-color:var(--warn);background:var(--tag-hot-bg)}
-  .grid{display:grid;grid-template-columns:0.74fr 1.26fr;gap:16px}
-  .left-col{display:flex;flex-direction:column;gap:16px;min-width:0}
-    .stage-controls .row input[type=range]{height:26px}
-    .play{font-size:15px;padding:13px}
-    .theme-btn{font-size:12px;padding:6px 11px;min-height:34px}
-    .notes .cols{gap:12px}
-    .save-row input{font-size:16px}
-    .freq table{font-size:12px}
-    .freq th,.freq td{padding:6px 4px}
-  }
-  @media (min-width:1500px){
-    .wrap{max-width:1360px}
-  }
-  .card{
-    background:linear-gradient(180deg,var(--card-top),var(--card-bottom));
-    border:1px solid var(--line);border-radius:14px;padding:12px;
-  }
-  .stage{position:relative;min-height:300px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;padding:12px}
-  #viz{position:absolute;inset:0;width:100%;height:100%;display:block}
-  .readout{position:relative;z-index:2;text-align:center;pointer-events:none;flex:1;display:flex;flex-direction:column;justify-content:center;min-height:130px}
-  #beatBig{
-    font-size:34px;font-weight:700;line-height:1;letter-spacing:-2px;
-    font-variant-numeric:tabular-nums;
-    background:linear-gradient(90deg,var(--accent),var(--accent2));
-    -webkit-background-clip:text;background-clip:text;color:transparent;
-  }
-  .unit{font-size:12px;color:var(--muted);margin-top:6px;letter-spacing:1px}
-  #stateText{margin-top:8px;font-size:12px;color:var(--accent);min-height:16px;letter-spacing:.5px}
-  .section-title{font-size:13.5px;color:var(--muted);letter-spacing:1.5px;margin:2px 0 10px}
-  .section-title:not(:first-child){margin-top:16px}
-  .presets{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
-  .presets button{
-    background:var(--btn-bg);border:1px solid var(--line);border-radius:10px;
-    padding:10px 4px;text-align:center;color:var(--text);cursor:pointer;
-    font-family:inherit;transition:background .15s,border-color .15s;
-  }
-  .presets button:hover{background:var(--btn-hover);border-color:var(--muted)}
-  .presets button.on{background:var(--on-bg);border-color:var(--accent);box-shadow:0 0 16px rgba(94,234,212,.12)}
-  .presets .hz{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-  .presets .nm{display:block;font-size:11.5px;color:var(--muted);margin-top:1px;letter-spacing:0}
-  .mode-group{flex:0 0 100%;display:flex;align-items:center;gap:8px;margin:8px 1px 0;font-size:11.5px;color:var(--muted);letter-spacing:1.2px}
-  .mode-group:after{content:"";flex:1;height:1px;background:var(--line)}
-  .guide-now{font-size:12px;color:var(--muted);margin-top:6px;min-height:17px}
-  .guide-now b{color:var(--accent);font-weight:500}
-  .breath-overlay{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--card);border-radius:14px}
-  .breath-overlay.on{display:flex}
-  .breath-ring{width:168px;height:168px;border-radius:50%;border:2px solid var(--accent);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 0 30px rgba(94,234,212,.16);transition:transform .35s ease}
-  .breath-ring span{font-size:15px;color:var(--accent);letter-spacing:5px}
-  .breath-ring b{font-size:40px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--text)}
-  .breath-remain{font-size:12px;color:var(--muted);letter-spacing:.5px}
-  .breath-stop{background:var(--btn-bg);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 18px;font-size:13px;cursor:pointer;font-family:inherit}
-  .breath-stop:hover{color:var(--text);border-color:var(--accent)}
-  .row{display:flex;align-items:center;gap:8px;margin:10px 0;font-size:14px;color:var(--muted)}
-  .row span{width:36px;flex:none}
-  .row input[type=range]{flex:1;min-width:0;height:4px;accent-color:var(--accent);cursor:pointer}
-  .row b{width:66px;text-align:right;font-weight:500;color:var(--text);font-variant-numeric:tabular-nums}
-  .sw{width:30px;height:17px;border-radius:99px;background:var(--line);border:none;position:relative;cursor:pointer;flex:none;transition:background .15s}
-  .sw:after{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.25)}
-  .sw.on{background:var(--accent)}
-  .sw.on:after{left:15px}
-  .timer-row{display:flex;gap:7px;flex-wrap:wrap}
-  .timer-row button{
-    background:var(--btn-bg);border:1px solid var(--line);color:var(--muted);
-    border-radius:8px;padding:8px 15px;font-size:13.5px;cursor:pointer;font-family:inherit;
-  }
-  .timer-row button.on{color:var(--accent);border-color:var(--accent);background:var(--on-bg)}
-  #timerText{font-size:11.5px;color:var(--warn);margin-top:8px;min-height:16px}
-  .chips{display:flex;gap:6px;flex-wrap:wrap}
-  .chips button .bm{display:block;font-size:12.5px;line-height:1.2}
-  .chips button .bf{display:block;font-size:10.5px;color:var(--muted);margin-top:2px;letter-spacing:.5px}
-  #breathChips button{padding:7px 10px;text-align:left}
-  .chips button{background:var(--btn-bg);border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;font-family:inherit;transition:background .15s,border-color .15s}
-  .chips button:hover{border-color:var(--muted)}
-  .chips button.on{color:var(--accent);border-color:var(--accent);background:var(--on-bg)}
-  .music-row{display:flex;align-items:center;gap:8px;margin-top:10px}
-  .music-row button{background:var(--btn-bg);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 16px;font-size:14px;cursor:pointer;font-family:inherit;white-space:nowrap}
-  .music-row span{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .play{
-    width:100%;margin-top:12px;padding:13px;border:none;border-radius:11px;
-    font-size:16px;font-weight:600;letter-spacing:2px;cursor:pointer;font-family:inherit;
-    color:var(--play-text);background:linear-gradient(90deg,var(--accent),var(--accent2));
-    transition:transform .1s;
-  }
-  .play:active{transform:scale(.99)}
-  .play.stop{background:linear-gradient(90deg,#fbbf24,#fb7185);color:#2a1608}
-  .stage-controls{position:relative;z-index:3;margin-top:6px}
-  .stage-controls .row{margin:5px 0;font-size:11.5px}
-  .stage-controls .row span{width:30px;font-size:11.5px}
-  .stage-controls .row b{width:54px;font-size:11.5px}
-  .stage-controls .mini-play{width:100%;margin-top:8px;padding:8px;font-size:12px}
-  .mini-play{background:linear-gradient(90deg,var(--accent),var(--accent2));border:none;color:var(--play-text);border-radius:8px;padding:6px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap}
-  .mini-play.stop{background:linear-gradient(90deg,var(--warn),#fb7185);color:#2a1608}
-  #volMini{flex:1;height:4px;accent-color:var(--accent);cursor:pointer}
-  .save-row{display:flex;gap:6px}
-  .save-row input{flex:1;min-width:0;background:var(--btn-bg);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:6px 9px;font-size:13px;font-family:inherit;outline:none}
-  .save-row input:focus{border-color:var(--accent)}
-  .save-row button{background:var(--btn-bg);border:1px solid var(--accent);color:var(--accent);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer;font-family:inherit}
-  .cfg-list{margin-top:8px;display:flex;flex-direction:column;gap:5px;max-height:140px;overflow-y:auto}
-  .cfg-empty{font-size:11.5px;color:var(--muted);padding:2px 0}
-  .cfg-item{display:flex;align-items:center;gap:6px;background:var(--btn-bg);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font-size:12px}
+  html{background:var(--bg)}
+  body{background:transparent}
+  body{color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden;
+    padding:0 calc(20px + env(safe-area-inset-right)) calc(var(--dock-h) + 40px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left))}
+  button{font-family:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--c1);outline-offset:3px;border-radius:12px}
+
+  /* 背景：全屏极光画布 + 颗粒 + 暗角 */
+  .sky{position:fixed;inset:0;z-index:-3;pointer-events:none}
+  #viz{position:absolute;inset:0;width:100%;height:100%;filter:blur(28px) saturate(1.25);opacity:.95}
+  .sky:after{content:"";position:absolute;inset:0;background:
+     radial-gradient(120% 80% at 50% 0%,transparent 40%,rgba(7,7,13,.75) 100%),
+     linear-gradient(180deg,transparent 55%,rgba(7,7,13,.9) 100%)}
+  .grain{position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.08;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+
+  .wrap{max-width:1180px;margin:0 auto}
+
+  /* 顶栏 */
+  .top{display:flex;align-items:center;gap:18px;padding:calc(16px + env(safe-area-inset-top)) 0 10px}
+  .brand{display:flex;align-items:center;gap:10px;flex:none}
+  .brand svg{width:30px;height:30px}
+  .brand b{font-size:18px;font-weight:700;letter-spacing:3px}
+  .cats{flex:1;display:flex;justify-content:center;gap:6px}
+  .cats button{border:none;background:none;color:var(--muted);font-size:15px;font-weight:600;letter-spacing:2px;padding:10px 18px;border-radius:999px;cursor:pointer;transition:color .25s,background .25s;position:relative}
+  .cats button:hover{color:var(--ink)}
+  .cats button.on{color:var(--ink);background:var(--glass-2)}
+  .cats button.on:after{content:"";position:absolute;left:50%;bottom:3px;width:16px;height:3px;border-radius:3px;transform:translateX(-50%);background:linear-gradient(90deg,var(--c1),var(--c2))}
+  .ghost{height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--stroke);background:var(--glass);color:var(--muted);font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .ghost:hover{color:var(--ink);border-color:var(--stroke-2)}
+  .ghost svg{width:16px;height:16px}
+
+  /* 主视觉：正在播放面板 */
+  .hero{position:relative;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px) auto;align-items:center;gap:30px;margin-top:18px;padding:30px 40px;border-radius:32px;
+    background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--stroke);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+  .hero-text{min-width:0}
+  .eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:4px;color:var(--muted);text-transform:uppercase}
+  .eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--band);box-shadow:0 0 14px var(--band)}
+  #heroTitle{font-size:clamp(36px,4.6vw,58px);font-weight:700;letter-spacing:4px;line-height:1.1;margin:10px 0 8px;
+    background:linear-gradient(100deg,#fff 30%,color-mix(in srgb,var(--c1) 55%,#fff) 70%,color-mix(in srgb,var(--c2) 60%,#fff));-webkit-background-clip:text;background-clip:text;color:transparent}
+  #heroDesc{max-width:560px;font-size:14.5px;line-height:1.75;color:var(--muted);min-height:25px}
+  .player{position:relative;width:150px;height:150px;flex:none}
+  .player svg.ring{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+  .ring .track{fill:none;stroke:rgba(255,255,255,.1);stroke-width:2.5}
+  .ring .prog{fill:none;stroke:url(#ringGrad);stroke-width:3.5;stroke-linecap:round;transition:stroke-dashoffset .6s linear}
+  .big-play{position:absolute;inset:16px;border-radius:50%;border:none;cursor:pointer;color:#0b0b14;z-index:1;
+    background:radial-gradient(circle at 32% 28%,#fff 0%,color-mix(in srgb,var(--c1) 35%,#fff) 45%,var(--c1) 100%);
+    box-shadow:0 0 0 1px rgba(255,255,255,.25) inset,0 18px 60px -10px var(--c1),0 0 90px -20px var(--c2);
+    display:flex;align-items:center;justify-content:center;transition:transform .18s,box-shadow .6s}
+  .big-play:hover{transform:scale(1.03)}
+  .big-play:active{transform:scale(.96)}
+  .big-play svg{width:42px;height:42px}
+  .js-play .i-pause{display:none}
+  .js-play.stop .i-play{display:none}
+  .js-play.stop .i-pause{display:block}
+  .player.live:before,.player.live:after{pointer-events:none}
+  .player.live:before{content:"";position:absolute;inset:-12px;border-radius:50%;border:1px solid color-mix(in srgb,var(--c1) 50%,transparent);animation:halo 3.6s ease-out infinite}
+  .player.live:after{content:"";position:absolute;inset:-12px;border-radius:50%;border:1px solid color-mix(in srgb,var(--c2) 45%,transparent);animation:halo 3.6s ease-out 1.8s infinite}
+  @keyframes halo{from{transform:scale(.92);opacity:.9}to{transform:scale(1.3);opacity:0}}
+  .stats{position:relative;display:inline-flex;margin-top:18px;border:1px solid var(--stroke);background:rgba(0,0,0,.18);border-radius:16px}
+  .stats > div,.stats > button{padding:10px 20px;min-width:104px;text-align:left;background:none;border:none}
+  .stats > * + *{border-left:1px solid var(--stroke) !important}
+  .stats b{display:block;font-family:var(--num);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+  .stats span{display:block;font-size:11px;color:var(--faint);letter-spacing:2px;margin-top:2px}
+  .stats button{cursor:pointer;border-radius:0;transition:background .2s}
+  .stats button:hover{background:rgba(255,255,255,.05)}
+  .stats button span:after{content:" ▾";letter-spacing:0}
+  #stateText{font-size:15px !important;font-family:var(--font) !important;letter-spacing:1px !important}
+  .timer-pop{position:absolute;left:0;top:calc(100% + 10px);z-index:20;width:330px;max-width:calc(100vw - 40px);padding:16px;border-radius:18px;display:none;
+    background:rgba(20,19,34,.96);border:1px solid var(--stroke-2);box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+  .timer-pop.on{display:block;animation:fade .2s ease both}
+  .stats > .timer-pop{padding:16px;min-width:0;background:rgb(22,21,38);border:1px solid var(--stroke-2) !important;border-radius:18px}
+  .timer-pop h4{font-size:13px;color:var(--muted);letter-spacing:2px;margin-bottom:10px;font-weight:600}
+
+  /* 原理说明：横条 + 抽屉 */
+  .info-pill{display:inline-flex;align-items:center;gap:5px;margin-left:6px;height:30px;padding:0 12px 0 9px;border-radius:999px;cursor:pointer;
+    font-size:12.5px;font-weight:600;letter-spacing:1px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--stroke-2);transition:background .2s,border-color .2s}
+  .info-pill:hover{background:rgba(255,255,255,.12);border-color:color-mix(in srgb,var(--c1) 60%,transparent)}
+  .info-pill svg{width:15px;height:15px}
+  .intro-bar{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%;max-width:300px;justify-self:center;padding:16px 18px;border-radius:20px;cursor:pointer;text-align:left;
+    background:linear-gradient(160deg,color-mix(in srgb,var(--c1) 22%,rgba(255,255,255,.04)),rgba(255,255,255,.03) 75%);
+    border:1px solid color-mix(in srgb,var(--c1) 35%,var(--stroke));color:var(--ink);transition:border-color .25s,transform .2s}
+  .intro-bar:hover{border-color:color-mix(in srgb,var(--c1) 70%,transparent);transform:translateY(-2px)}
+  .ib-top{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:1px}
+  .ib-icon{width:32px;height:32px;flex:none;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#0b0b14;background:linear-gradient(135deg,color-mix(in srgb,var(--c1) 60%,#fff),var(--c2))}
+  .ib-icon svg{width:18px;height:18px}
+  .ib-text{font-size:12.5px;line-height:1.7;color:var(--muted)}
+  .ib-text em{font-style:normal;color:var(--ink);font-weight:600}
+  .ib-more{display:inline-flex;align-items:center;gap:3px;font-size:12.5px;font-weight:700;color:color-mix(in srgb,var(--c1) 55%,#fff)}
+  .ib-more svg{width:14px;height:14px}
+  /* 居中弹窗 */
+  .drawer-mask{position:fixed;inset:0;z-index:60;background:rgba(4,4,10,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .3s}
+  .drawer{position:fixed;left:50%;top:50%;z-index:61;width:min(940px,calc(100% - 32px));max-height:min(88vh,720px);display:flex;flex-direction:column;border-radius:28px;
+    background:rgba(18,17,32,.97);border:1px solid var(--stroke-2);box-shadow:0 40px 100px -30px rgba(0,0,0,.9),0 0 120px -40px var(--c1);
+    transform:translate(-50%,-48%) scale(.96);opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s,visibility 0s .35s}
+  body.drawer-on .drawer-mask{opacity:1;pointer-events:auto}
+  body.drawer-on .drawer{transform:translate(-50%,-50%);opacity:1;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s}
+  body.drawer-on{overflow:hidden}
+  .drawer-head{display:flex;align-items:center;justify-content:space-between;padding:22px 26px 14px;border-bottom:1px solid var(--stroke)}
+  .drawer-head h2{font-size:20px;font-weight:700;letter-spacing:2px}
+  .drawer-close{width:38px;height:38px;border-radius:50%;border:1px solid var(--stroke-2);background:rgba(255,255,255,.05);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .drawer-close svg{width:16px;height:16px}
+  .drawer-body{overflow-y:auto;padding:20px 22px 24px;display:grid;grid-template-columns:1.15fr 1.25fr 1fr;gap:14px;align-items:start}
+  .intro .card{padding:18px 20px}
+  .intro h4{font-size:15px;font-weight:700;letter-spacing:1px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .intro h4 em{font-style:normal;font-family:var(--num);font-size:12px;color:var(--faint);letter-spacing:1px}
+  .intro p,.intro li{font-size:13px;line-height:1.8;color:var(--muted)}
+  .intro ul{padding-left:16px}
+  .intro b{color:var(--ink);font-weight:600}
+  .beat-svg{width:100%;height:auto;display:block;margin:4px 0 10px}
+  .bands{display:flex;flex-direction:column;gap:9px}
+  .band-row{display:grid;grid-template-columns:64px 74px 1fr;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  .band-row b{font-family:var(--num);color:var(--ink);font-weight:600;display:flex;align-items:center;gap:7px}
+  .band-row b i{width:8px;height:8px;border-radius:50%;background:var(--bc);box-shadow:0 0 8px var(--bc)}
+  .band-row span{font-family:var(--num);color:var(--faint)}
+
+  /* 呼吸 */
+  .breath-overlay{position:absolute;inset:0;z-index:6;flex-direction:row !important;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:radial-gradient(60% 60% at 50% 50%,rgba(7,7,13,.82),rgba(7,7,13,.96));border-radius:32px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .breath-overlay.on{display:flex;animation:fade .5s ease both}
+  .breath-ring{width:190px;height:190px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .35s ease;
+    background:radial-gradient(circle,color-mix(in srgb,var(--c1) 40%,transparent) 0%,color-mix(in srgb,var(--c2) 18%,transparent) 55%,transparent 72%);
+    box-shadow:0 0 0 1px color-mix(in srgb,var(--c1) 60%,transparent) inset,0 0 80px -10px var(--c1)}
+  .breath-ring span{font-size:18px;letter-spacing:10px;padding-left:10px;font-weight:600}
+  .breath-ring b{font-family:var(--num);font-size:64px;font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}
+  .breath-side{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+  .breath-remain{font-size:13px;color:var(--muted);letter-spacing:1px}
+  .breath-stop{background:var(--glass);border:1px solid var(--stroke-2);color:var(--ink);border-radius:999px;padding:10px 24px;font-size:14px;cursor:pointer}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+
+  /* 区块 */
+  .section-title{display:flex;align-items:baseline;justify-content:space-between;margin:36px 4px 16px}
+  .section-title h2{font-size:22px;font-weight:700;letter-spacing:2px}
+  .section-title small{font-size:13px;color:var(--faint)}
+  .cat-panel{display:none}
+  .cat-panel.on{display:block;animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+  .breath-pats button{display:flex;flex-direction:column;align-items:flex-start;line-height:1.3;padding:8px 14px;border-radius:14px}
+  .breath-pats button small{font-size:11px;opacity:.75;margin-top:2px}
+  .note{font-size:12.5px;color:var(--faint);line-height:1.7;margin-top:6px}
+  .modes button{position:relative;text-align:left;cursor:pointer;border-radius:var(--radius);padding:20px 20px 18px;min-height:132px;overflow:hidden;
+    background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    display:flex;flex-direction:column;justify-content:space-between;gap:14px;transition:transform .25s,border-color .25s,background .25s}
+  .modes button:before{content:"";position:absolute;width:180px;height:180px;right:-60px;top:-80px;border-radius:50%;
+    background:radial-gradient(circle,color-mix(in srgb,var(--c1) 55%,transparent),transparent 65%);opacity:.35;transition:opacity .3s,transform .5s}
+  .modes button:hover{transform:translateY(-3px);border-color:var(--stroke-2)}
+  .modes button:hover:before{opacity:.65;transform:scale(1.15)}
+  .modes button.on{border-color:transparent;background:
+     linear-gradient(var(--bg),var(--bg)) padding-box,
+     linear-gradient(135deg,var(--c1),var(--c2)) border-box;
+     box-shadow:0 20px 50px -24px var(--c1)}
+  .modes button.on:before{opacity:.8}
+  .modes .mn{position:relative;font-size:19px;font-weight:700;letter-spacing:1.5px}
+  .modes .md{position:relative;font-size:12.5px;line-height:1.6;color:var(--muted)}
+  .modes .mh{position:relative;display:flex;align-items:center;gap:8px;font-size:12px;color:var(--faint);font-family:var(--num);letter-spacing:.5px}
+  .modes .mh i{width:7px;height:7px;border-radius:50%;background:var(--mc);box-shadow:0 0 10px var(--mc)}
+  .modes .eq{margin-left:auto;display:none;gap:3px;align-items:flex-end;height:14px}
+  .modes .eq s{width:3px;background:linear-gradient(var(--c1),var(--c2));border-radius:2px;animation:eq 1s ease-in-out infinite}
+  .modes .eq s:nth-child(2){animation-delay:-.4s}.modes .eq s:nth-child(3){animation-delay:-.7s}
+  @keyframes eq{0%,100%{height:4px}50%{height:14px}}
+  html.playing .modes button.on .eq{display:flex}
+  .panel-foot{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;margin-top:16px;padding:16px 20px;border-radius:20px;background:var(--glass);border:1px solid var(--stroke)}
+  .panel-foot .row{margin:0;flex:1;min-width:260px}
+  .panel-note{font-size:12.5px;color:var(--faint);line-height:1.7;flex-basis:100%}
+
+  .card{background:var(--glass);border:1px solid var(--stroke);border-radius:var(--radius);padding:22px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .card h3{font-size:17px;font-weight:700;letter-spacing:1.5px;margin-bottom:14px;display:flex;align-items:baseline;justify-content:space-between}
+  .h3r{display:inline-flex;align-items:center;gap:10px}
+  .card.beat-off .presets,.card.beat-off .row,.card.beat-off details{opacity:.38;transition:opacity .3s}
+  .card h3 small{font-size:12px;font-weight:400;color:var(--faint);letter-spacing:.5px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px;align-items:stretch}
+  .block{margin-top:10px}
+  .sub{font-size:11.5px;color:var(--faint);letter-spacing:3px;margin:18px 0 10px;text-transform:uppercase}
+  .sub:first-of-type{margin-top:0}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap}
+  .chips button{background:rgba(255,255,255,.04);border:1px solid var(--stroke);color:var(--muted);border-radius:999px;padding:8px 16px;min-height:38px;font-size:13.5px;cursor:pointer;transition:all .2s}
+  .chips button:hover{color:var(--ink);border-color:var(--stroke-2)}
+  .chips button.on{color:#0b0b14;font-weight:600;border-color:transparent;background:linear-gradient(120deg,color-mix(in srgb,var(--c1) 70%,#fff),color-mix(in srgb,var(--c2) 65%,#fff))}
+
+  .row{display:flex;align-items:center;gap:12px;margin:14px 0;font-size:13.5px;color:var(--muted)}
+  .row > span{width:64px;flex:none}
+  .row b{width:64px;text-align:right;font-weight:600;color:var(--ink);font-family:var(--num);font-variant-numeric:tabular-nums;font-size:13.5px}
+  input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:30px;background:transparent;cursor:pointer;--p:50%}
+  input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--c1),var(--c2) var(--p),rgba(255,255,255,.12) var(--p))}
+  input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:rgba(255,255,255,.12)}
+  input[type=range]::-moz-range-progress{height:4px;border-radius:4px;background:var(--c1)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--c1) 30%,transparent),0 2px 10px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:#fff}
+  .sw{width:44px;height:26px;border-radius:99px;background:rgba(255,255,255,.14);border:none;position:relative;cursor:pointer;flex:none;transition:background .25s}
+  .sw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .22s;box-shadow:0 2px 6px rgba(0,0,0,.4)}
+  .sw.on{background:linear-gradient(90deg,var(--c1),var(--c2))}
+  .sw.on:after{left:21px}
+
+  .presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .presets button{background:rgba(255,255,255,.035);border:1px solid var(--stroke);border-radius:14px;padding:10px 2px 9px;cursor:pointer;text-align:center;position:relative;overflow:hidden;transition:all .2s}
+  .presets button:after{content:"";position:absolute;left:30%;right:30%;bottom:0;height:2px;border-radius:2px;background:var(--pc);box-shadow:0 0 10px var(--pc);opacity:.7}
+  .presets button:hover{border-color:var(--stroke-2)}
+  .presets button.on{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 16%,transparent)}
+  .presets .hz{display:block;font-family:var(--num);font-size:16px;font-weight:600}
+  .presets .nm{display:block;font-size:11px;color:var(--faint);margin-top:2px}
+
+  details.fold summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted);padding:12px 0 2px;border-top:1px solid var(--stroke);margin-top:16px}
+  details.fold summary::-webkit-details-marker{display:none}
+  details.fold summary:after{content:"";width:7px;height:7px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+  details.fold[open] summary:after{transform:rotate(-135deg)}
+  .carriers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px;margin-top:8px}
+  .carrier-item{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--muted)}
+  .carrier-item .clab{width:96px;flex:none;font-family:var(--num);font-variant-numeric:tabular-nums;color:var(--ink)}
+  .carrier-item .clab i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-right:6px;box-shadow:0 0 8px var(--c)}
+  .carrier-item b{width:34px;text-align:right;color:var(--ink);font-weight:500;font-family:var(--num)}
+  .fold-note{font-size:12px;color:var(--faint);line-height:1.7;margin-top:8px}
+
+  .mgroup{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+  .mgroup > span{flex:none;width:58px;font-size:12px;color:var(--faint);padding-top:10px}
+  .mgroup .chips{flex:1}
+  .music-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .music-row span{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .guide-now{font-size:12.5px;color:var(--muted);flex-basis:100%}
+  .guide-now b{color:var(--ink);font-weight:600}
+  .custom-timer{display:none;align-items:center;gap:8px;margin-top:12px}
+  .custom-timer.on{display:flex}
+  .custom-timer input{width:90px;height:40px;border-radius:12px;border:1px solid var(--stroke-2);background:rgba(255,255,255,.05);color:var(--ink);padding:0 12px;font-size:16px;font-family:var(--num)}
+  .custom-timer span{font-size:13px;color:var(--muted)}
+  .btn-grad{height:40px;padding:0 18px;border-radius:12px;border:none;background:linear-gradient(120deg,var(--c1),var(--c2));color:#0b0b14;font-weight:700;font-size:13.5px;cursor:pointer;flex:none}
+  #timerText{font-size:12.5px;color:var(--muted);margin-top:12px;min-height:18px}
+  .save-row{display:flex;gap:8px}
+  .save-row input{flex:1;min-width:0;height:40px;background:rgba(255,255,255,.05);border:1px solid var(--stroke);color:var(--ink);border-radius:12px;padding:0 14px;font-size:16px;font-family:inherit;outline:none}
+  .save-row input::placeholder{color:var(--faint)}
+  .save-row input:focus{border-color:var(--c1)}
+  .cfg-list{margin-top:12px;display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto}
+  .cfg-empty{font-size:12.5px;color:var(--faint)}
+  .cfg-item{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--stroke);border-radius:12px;padding:4px 6px 4px 14px;font-size:13.5px}
   .cfg-item b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cfg-item button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:11px;padding:2px 4px;font-family:inherit}
-  .cfg-item button:hover{color:var(--accent)}
-  details.notes summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--text);list-style:none;display:flex;align-items:center;justify-content:space-between}
-  details.notes summary::-webkit-details-marker{display:none}
-  details.notes summary:after{content:"▾";color:var(--muted);font-size:12px}
-  details.notes[open] summary:after{content:"▴"}
-  details.notes .cols{margin-top:12px}
-  .freq table{font-size:13.5px}
-  .freq th,.freq td{padding:7px 8px}
-  .carriers{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 16px;margin-top:2px}
-  .carrier-item{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);line-height:1.7}
-  .carrier-item .clab{width:82px;flex:none;font-variant-numeric:tabular-nums;color:var(--c)}
-  .carrier-item input{flex:1;min-width:0;height:3px;accent-color:var(--c);cursor:pointer}
-  .carrier-item b{width:32px;text-align:right;color:var(--text);font-weight:500;font-variant-numeric:tabular-nums}
-  .notes{margin-top:16px}
-  .left-col .notes{margin-top:0}
-  .left-col .notes .cols{grid-template-columns:1fr;gap:14px}
-  .notes h2{font-size:15px;font-weight:600;margin-bottom:14px}
-  .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
-  @media (max-width:860px){.cols{grid-template-columns:1fr}}
-  .cols h3{font-size:12.5px;color:var(--accent);font-weight:600;margin-bottom:7px}
-  .cols p,.cols li{font-size:12.5px;line-height:1.75;color:var(--note-text)}
-  .cols ul{padding-left:15px}
-  .cols li{margin:2px 0}
+  .cfg-item button{background:none;border:none;color:var(--muted);cursor:pointer;font-size:12.5px;padding:7px 9px;border-radius:9px}
+  .cfg-item button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+
+  details.info{margin-top:16px}
+  details.info > summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;letter-spacing:1.5px}
+  details.info > summary::-webkit-details-marker{display:none}
+  details.info > summary:after{content:"";width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);transition:transform .2s}
+  details.info[open] > summary:after{transform:rotate(-135deg)}
+  .info-body{display:grid;grid-template-columns:1fr 1fr 1fr;gap:26px;margin-top:18px}
+  .info-body h4{font-size:13px;letter-spacing:2px;color:var(--ink);margin-bottom:8px}
+  .info-body p,.info-body li{font-size:12.5px;line-height:1.85;color:var(--muted)}
+  .info-body ul{padding-left:16px}
   table{width:100%;border-collapse:collapse;font-size:12.5px}
-  th,td{text-align:left;padding:4px 5px;border-bottom:1px solid var(--line)}
-  th{color:var(--muted);font-weight:500}
-  td:first-child{color:var(--text)}
-  .foot{margin-top:8px;font-size:11px;color:var(--muted);line-height:1.6}
-  @media (max-width:860px){
-    .grid{display:flex;flex-direction:column;gap:10px}
-    .left-col{display:contents}
-    .stage{order:1}
-    .cfg{order:2}
-    .panel{order:3}
-    .freq{order:4}
-    .notes{order:5}
-    .cols{grid-template-columns:1fr}
+  th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--stroke)}
+  th{color:var(--faint);font-weight:500}
+  td{color:var(--muted)}
+  td:first-child{color:var(--ink);font-family:var(--num)}
+  td i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px}
+  .foot{margin-top:10px;font-size:11px;color:var(--faint);line-height:1.75}
+
+  /* 底部播放条 */
+  .dock{position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translate(-50%,0);z-index:40;width:min(820px,calc(100% - 28px));height:var(--dock-h);
+    display:flex;align-items:center;gap:16px;padding:0 20px 0 12px;border-radius:26px;
+    background:rgba(16,15,28,.72);border:1px solid var(--stroke-2);box-shadow:0 30px 60px -20px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.03) inset;
+    backdrop-filter:blur(26px) saturate(1.4);-webkit-backdrop-filter:blur(26px) saturate(1.4);transition:transform .45s cubic-bezier(.2,.8,.2,1),opacity .3s}
+  .dock.away{transform:translate(-50%,140%);opacity:0}
+  .dock-play{width:54px;height:54px;flex:none;border-radius:50%;border:none;cursor:pointer;color:#0b0b14;background:linear-gradient(135deg,color-mix(in srgb,var(--c1) 60%,#fff),var(--c2));display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px -8px var(--c1)}
+  .dock-play svg{width:22px;height:22px}
+  .dock-art{width:46px;height:46px;flex:none;border-radius:14px;background:conic-gradient(from 200deg,var(--c1),var(--c2),var(--c3),var(--c1));position:relative;overflow:hidden}
+  .dock-art:after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.5),transparent 55%)}
+  html.playing .dock-art{animation:spin 14s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .dock-info{flex:1;min-width:0}
+  #dockTitle{font-size:16px;font-weight:700;letter-spacing:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #dockSub{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--num);font-variant-numeric:tabular-nums}
+  .dock-vol{display:flex;align-items:center;gap:10px;width:220px;color:var(--muted)}
+  .dock-vol svg{width:18px;height:18px;flex:none}
+  .dock-vol b{width:36px;font-size:12px;font-weight:600;color:var(--ink);text-align:right;font-family:var(--num)}
+  .toast{position:fixed;left:50%;bottom:calc(var(--dock-h) + 30px + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:50;opacity:0;pointer-events:none;
+    background:rgba(255,255,255,.92);color:#0b0b14;padding:11px 18px;border-radius:14px;font-size:13.5px;font-weight:500;max-width:calc(100% - 40px);text-align:center;transition:opacity .3s,transform .3s;box-shadow:0 20px 40px -10px rgba(0,0,0,.6)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .reveal{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+  .d1{animation-delay:.08s}.d2{animation-delay:.16s}.d3{animation-delay:.24s}.d4{animation-delay:.32s}
+  @media (prefers-reduced-motion:reduce){.reveal,.cat-panel.on,.player.live:before,.player.live:after,html.playing .dock-art{animation:none}}
+
+  @media (max-width:1060px){
+    .hero{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"tx pl" "ib ib"}
+    .hero-text{grid-area:tx}
+    .player{grid-area:pl}
+    .intro-bar{grid-area:ib;max-width:none;flex-direction:row;flex-wrap:wrap;align-items:center;column-gap:14px}
+    .ib-text{flex:1;min-width:220px}
   }
-  @media (min-width:861px){
-    .left-col > .stage{order:1;flex:1}
-    .left-col > .cfg{order:2}
-    .left-col > .freq{order:3}
-    .left-col > .notes{order:4}
+  @media (max-width:900px){
+    .top{flex-wrap:wrap}
+    .cats{order:3;flex-basis:100%;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px}
+    .cats::-webkit-scrollbar{display:none}
+    .brand{flex:1}
+    .info-body{grid-template-columns:1fr}
+
+  }
+  @media (max-width:700px){
+    .two{grid-template-columns:1fr}
   }
   @media (max-width:640px){
-    body{padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(30px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
-    .page-title{font-size:20px}
-    .grid{gap:10px}
-    .presets{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .carriers{grid-template-columns:minmax(0,1fr);gap:0}
-    .carrier-item .clab{width:78px}
-    .chips button{padding:7px 11px;font-size:12px;min-height:36px}
-    .timer-row button{padding:8px 13px;font-size:12.5px;min-height:38px}
-    .music-row button{padding:8px 13px;min-height:38px}
-    .presets button{padding:10px 4px}
-    .section-title{font-size:11.5px}
-    .row{font-size:12.5px}
-    .row span{width:30px}
-    .row input[type=range]{height:28px}
-    #volMini{height:28px}
-    .stage{min-height:250px;padding:12px}
-    .stage-controls .row{font-size:11px}
-    .play{font-size:14.5px;padding:12px}
-    .theme-btn{font-size:12px;padding:6px 11px;min-height:34px}
-    .notes .cols{gap:12px}
-    .save-row input{font-size:16px}
-    .freq table{font-size:12px}
-    .freq th,.freq td{padding:5px 4px}
+
+    :root{--dock-h:68px;--radius:20px}
+    body{padding:0 calc(14px + env(safe-area-inset-right)) calc(var(--dock-h) + 30px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+    .cats{margin:0 -14px;padding:0 14px}
+    .cats button{padding:9px 14px;font-size:14px;letter-spacing:1px}
+    #installBtn .lbl{display:none}
+    .hero{grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:20px 18px;border-radius:26px;margin-top:12px}
+    #heroTitle{letter-spacing:2px;font-size:30px;margin:6px 0 4px}
+    #heroDesc{font-size:12.5px;line-height:1.6}
+    .eyebrow{font-size:10.5px;letter-spacing:3px}
+    .player{width:104px;height:104px}
+    .big-play{inset:11px}
+    .big-play svg{width:30px;height:30px}
+    .hero{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"eb pl" "ti pl" "de de" "ib ib" "st st";row-gap:6px}
+    .hero-text{display:contents}
+    .eyebrow{grid-area:eb;align-self:end}
+    #heroTitle{grid-area:ti;align-self:start}
+    #heroDesc{grid-area:de}
+    .player{grid-area:pl;align-self:center}
+    .stats{grid-area:st;display:flex;width:100%;margin-top:8px}
+    .intro-bar{grid-area:ib;margin-top:8px}
+    .stats > div,.stats > button{padding:9px 12px;min-width:0;flex:1}
+    .stats b{font-size:17px}
+    .intro-bar{padding:12px 14px;border-radius:16px;gap:6px}
+    .ib-top{font-size:14px}
+    .ib-icon{width:28px;height:28px;border-radius:9px}
+    .ib-text{font-size:12px;line-height:1.6;min-width:0;flex-basis:100%}
+    .drawer{width:calc(100% - 20px);max-height:86vh;border-radius:24px}
+    .drawer-body{grid-template-columns:1fr;padding:14px 14px 18px}
+    .drawer-head{padding:18px 18px 12px}
+    .info-pill{height:28px;padding:0 10px 0 8px;font-size:12px}
+    .breath-overlay{flex-direction:column !important}
+    .breath-side{align-items:center}
+    .breath-ring{width:150px;height:150px}
+    .modes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .modes button{min-height:118px;padding:16px 14px 14px}
+    .modes button:last-child:nth-child(odd){grid-column:1/-1;min-height:96px}
+    .modes .mn{font-size:16.5px}
+    .modes .md{display:none}
+    .card{padding:18px}
+    .presets{gap:6px}
+    .presets .hz{font-size:14.5px}
+    .carriers{grid-template-columns:1fr}
+    .block{margin-top:34px}
+    .dock{gap:10px;padding:0 14px 0 8px;width:calc(100% - 16px);bottom:calc(8px + env(safe-area-inset-bottom));border-radius:22px}
+    .dock-art{display:none}
+    .dock-vol{width:112px}
+    .dock-vol b{display:none}
   }
-  @media (min-width:1500px){
-    .wrap{max-width:1400px}
-    .grid{grid-template-columns:0.85fr 1.15fr}
-  }
+  @media (max-width:380px){ .presets .nm{display:none} .dock-vol{width:88px} }
 </style>
 </head>
 <body>
+<div class="sky"><canvas id="viz"></canvas></div>
+<div class="grain"></div>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs></svg>
+
 <div class="wrap">
-  <header>
-    <button id="installBtn" class="theme-btn" style="margin-right:8px">⤓ 安装</button>
-    <button id="themeBtn" class="theme-btn">☀ 浅色</button>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs>
+        <circle cx="20" cy="20" r="6" fill="url(#lg)"/>
+        <circle cx="20" cy="20" r="11.5" stroke="url(#lg)" stroke-width="1.6" opacity=".7"/>
+        <circle cx="20" cy="20" r="17.5" stroke="url(#lg)" stroke-width="1.2" opacity=".35"/>
+      </svg>
+      <b>脑波调频</b>
+      <button id="infoBtn" class="info-pill" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>原理
+      </button>
+    </div>
+    <nav class="cats" role="tablist" aria-label="分类">
+      <button data-cat="focus" role="tab">专注</button>
+      <button data-cat="relax" role="tab">放松</button>
+      <button data-cat="sleep" role="tab" class="on">睡眠</button>
+      <button data-cat="meditate" role="tab">冥想</button>
+    </nav>
+    <button id="installBtn" class="ghost" aria-label="安装到桌面">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg><span class="lbl">安装</span>
+    </button>
   </header>
 
-  <div class="grid">
-    <div class="left-col">
-    <section class="card freq">
-      <div class="section-title" style="margin-top:0">频段对照</div>
-      <table>
-        <tr><th>频段</th><th>频率</th><th>常见感受</th></tr>
-        <tr><td>Delta</td><td>0.5–4 Hz</td><td>深睡、恢复</td></tr>
-        <tr><td>Theta</td><td>4–8 Hz</td><td>打盹、冥想、梦境</td></tr>
-        <tr><td>Alpha</td><td>8–13 Hz</td><td>放松、清醒平静</td></tr>
-        <tr><td>Beta</td><td>13–30 Hz</td><td>专注、思考、工作</td></tr>
-        <tr><td>Gamma</td><td>30 Hz 以上</td><td>高度警觉，研究较少</td></tr>
-      </table>
-    </section>
-
-    <section class="card stage">
-      <canvas id="viz"></canvas>
-      <div class="readout">
-        <div id="beatBig">8.0</div>
-        <div class="unit">Hz · 拍频</div>
-        <div id="stateText">已停止</div>
+  <section class="hero reveal">
+    <div class="hero-text">
+      <div class="eyebrow"><i></i><span id="bandName">Delta · 深睡</span></div>
+      <h1 id="heroTitle">深度睡眠</h1>
+      <p id="heroDesc"></p>
+      <div class="stats">
+        <div><b id="beatBig">1.0</b><span>拍频 HZ</span></div>
+        <button id="timerBtn" aria-haspopup="true" aria-expanded="false"><b id="heroTimer">不限</b><span>定时</span></button>
+        <div><b id="stateText">已停止</b><span>状态</span></div>
+        <div class="timer-pop" id="timerPop">
+          <h4>定时关闭</h4>
+          <div class="chips" id="timers">
+            <button data-min="0" class="on">不限</button>
+            <button data-min="15">15 分钟</button>
+            <button data-min="30">30 分钟</button>
+            <button data-min="45">45 分钟</button>
+            <button data-min="60">60 分钟</button>
+            <button data-min="90">90 分钟</button>
+            <button data-min="-1">自定义</button>
+          </div>
+          <div class="custom-timer" id="customTimer">
+            <input type="number" id="customMin" min="1" max="300" inputmode="numeric" aria-label="自定义分钟数"><span>分钟</span>
+            <button class="btn-grad" id="customOk">确定</button>
+          </div>
+          <div id="timerText"></div>
+        </div>
       </div>
-      <div id="breathOverlay" class="breath-overlay">
-        <div class="breath-ring" id="breathRing"><span id="breathLabel">吸气</span><b id="breathSec">4</b></div>
+    </div>
+    <button class="intro-bar" id="introOpen" aria-haspopup="dialog">
+      <span class="ib-top"><span class="ib-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.6"/></svg></span><b>双耳节拍</b></span>
+      <span class="ib-text">左右耳各听一个略有差别的音，大脑把差值合成一个节拍，引导进入专注、放松或睡眠。<em>必须戴耳机。</em></span>
+      <span class="ib-more">了解原理<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+    </button>
+    <div class="player" id="player">
+      <svg class="ring" viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="57"/><circle class="prog" id="ringProg" cx="60" cy="60" r="57" stroke-dasharray="358.1" stroke-dashoffset="0"/></svg>
+      <button class="big-play js-play" aria-label="播放">
+        <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8.5 5.6v12.8a1 1 0 0 0 1.52.85l10.2-6.4a1 1 0 0 0 0-1.7L10.02 4.75A1 1 0 0 0 8.5 5.6z"/></svg>
+        <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.3"/><rect x="13.5" y="5" width="4" height="14" rx="1.3"/></svg>
+      </button>
+    </div>
+    <div id="breathOverlay" class="breath-overlay" role="dialog" aria-label="呼吸练习">
+      <div class="breath-ring" id="breathRing"><span id="breathLabel">吸气</span><b id="breathSec">4</b></div>
+      <div class="breath-side">
         <div class="breath-remain" id="breathRemain"></div>
         <button id="breathStop" class="breath-stop">结束呼吸</button>
       </div>
-      <div class="stage-controls">
-        <label class="row" title="左右耳两个音的频率差，决定节拍速度与脑波频段"><span>拍频</span><input type="range" id="beat" min="1" max="40" step="0.1" value="8"><b id="beatVal">8.0 Hz</b></label>
-        <label class="row" title="左右耳各自的基础音高，决定听感低沉还是明亮"><span>载波</span><input type="range" id="carrier" min="100" max="400" step="1" value="200"><b id="carrierVal">200 Hz</b></label>
-        <label class="row"><span>音量</span><input type="range" id="volume" min="0" max="100" step="1" value="20"><b id="volVal">20%</b></label>
-        <button id="playMini" class="mini-play">▶ 播放</button>
-      </div>
-    </section>
-
-
-
-    <section class="card cfg">
-      <div class="section-title" style="margin-top:0">推荐模式</div>
-      <div class="chips" id="modeChips"></div>
-      <div class="section-title">我的配置</div>
-      <div class="save-row">
-        <input id="cfgName" placeholder="给当前配置起个名字" maxlength="20">
-        <button id="cfgSave">保存</button>
-      </div>
-      <div id="cfgList" class="cfg-list"></div>
-    </section>
-
-    <details class="card notes">
-    <summary>使用说明</summary>
-    <div class="cols">
-      <div>
-        <h3>怎么用</h3>
-        <p>戴上耳机，选一个频段，音量调到能听清就行。左右耳各播放一个纯音，频率差就是拍频，节拍在大脑里形成，外放听不到。</p>
-        <p>背景音可以自由叠加；音乐用你自己的本地文件，循环播放，不上传。</p>
-        <p>自然声、轻音乐和冥想引导都已内置，点一下就能播，不用联网。冥想引导是中文人声，四段各自配合不同的双耳节拍，播一遍就停，可以随时重播。</p>
-        <p>呼吸练习可以单独做：4-6、4-2-6、4-7-8 三种节奏，时长 2–10 分钟任选，屏幕上有呼吸圈和倒计时，每到换气会有一声轻提示。打开「先呼吸」后，点任一冥想模式会先做一轮呼吸，结束自动接上人声引导。</p>
-        <ul>
-          <li>一次 20–60 分钟，不要整天开着</li>
-          <li>音量建议不超过 50%</li>
-          <li>第一次从 8Hz 放松档开始</li>
-        </ul>
-      </div>
-      <div>
-        <h3>注意</h3>
-        <ul>
-          <li>有癫痫史、佩戴助听器或心脏起搏器的人，先咨询医生</li>
-          <li>出现头晕、心慌、烦躁，立即停止</li>
-          <li>效果因人而异，研究证据有限，不能替代医疗</li>
-        </ul>
-        <p class="foot">思路参考 myNoise 的双耳节拍页；页面代码为本机自写，离线可用。自然声：Chosic（CC0）、archive.org 上 Peter Cusack 的图书馆录音（CC BY-SA 3.0）、Mixkit 自习室环境声。轻音乐：Scott Buckley《Reverie》、Matthew C. Wright《Sleeping Alone》、Alexander Nakarada《Forest Walk》，均为 CC BY 4.0。冥想引导音频来自 Brahm Centre（新加坡）公开免费的中文正念练习录音，身体扫描、观呼吸、慈心三段分别用于睡眠、专注、焦虑，仅作个人练习使用。</p>
-      </div>
     </div>
-    </details>
+  </section>
+
+
+  <section class="cat-panel" data-panel="focus">
+    <div class="section-title"><h2>专注</h2><small>Beta / Alpha 频段，选一个就开始</small></div>
+    <div class="modes" data-list="focus"></div>
+  </section>
+  <section class="cat-panel" data-panel="relax">
+    <div class="section-title"><h2>放松</h2><small>Theta / Alpha 频段，慢下来</small></div>
+    <div class="modes" data-list="relax"></div>
+  </section>
+  <section class="cat-panel on" data-panel="sleep">
+    <div class="section-title"><h2>睡眠</h2><small>Delta 慢波，配合定时自动停止</small></div>
+    <div class="modes" data-list="sleep"></div>
+  </section>
+  <section class="cat-panel" data-panel="meditate">
+    <div class="section-title"><h2>冥想引导</h2><small>中文人声引导，配合对应的双耳节拍</small></div>
+    <div class="modes" id="guideChips">
+      <button data-guide="guide_sleep"><span class="mn">睡眠引导</span><span class="md">身体扫描，放空思绪进入睡眠</span><span class="mh"><i style="--mc:var(--delta)"></i>21 分钟<span class="eq"><s></s><s></s><s></s></span></span></button>
+      <button data-guide="guide_focus"><span class="mn">正念专注</span><span class="md">感恩练习，把注意力带回当下</span><span class="mh"><i style="--mc:var(--alpha)"></i>11 分钟<span class="eq"><s></s><s></s><s></s></span></span></button>
+      <button data-guide="guide_fatigue"><span class="mn">疲劳缓解</span><span class="md">放松练习，卸下一天的疲惫</span><span class="mh"><i style="--mc:var(--theta)"></i>23 分钟<span class="eq"><s></s><s></s><s></s></span></span></button>
+      <button data-guide="guide_anxiety"><span class="mn">降低焦虑</span><span class="md">慈心练习，安抚紧绷的情绪</span><span class="mh"><i style="--mc:var(--alpha)"></i>15 分钟<span class="eq"><s></s><s></s><s></s></span></span></button>
     </div>
-
-    <section class="card panel">
-      <div class="section-title">频段预设</div>
-      <div class="presets" id="presets"></div>
-
-      <div class="section-title">载波层（10）</div>
-      <div class="carriers" id="carriers"></div>
-
-      <div class="section-title">定时关闭</div>
-      <div class="timer-row" id="timers">
-        <button data-min="0" class="on">不限</button>
-        <button data-min="15">15 分钟</button>
-        <button data-min="30">30 分钟</button>
-        <button data-min="-1">自定义</button>
-      </div>
-      <div id="timerText"></div>
-
-      <div class="section-title">自然声（可叠加）</div>
-      <div class="chips" id="nature">
-        <button data-nature="waves">海浪</button>
-        <button data-nature="stream">溪流</button>
-        <button data-nature="birds">鸟鸣</button>
-        <button data-nature="forestrain">森林雨</button>
-        <button data-nature="heavyrain">大雨</button>
-        <button data-nature="library">图书馆</button>
-        <button data-nature="studyroom">自习室</button>
-      </div>
-      <div class="section-title">噪音（可叠加）</div>
-      <div class="chips" id="layers">
-        <button data-layer="white">白噪音</button>
-        <button data-layer="pink">粉红噪音</button>
-        <button data-layer="brown">棕噪音</button>
-        <button data-layer="rain">合成雨</button>
-      </div>
-      <div class="row"><span>背景</span><button class="sw on" id="bgSwitch" title="开关背景音"></button><input type="range" id="bgVol" min="0" max="100" step="1" value="35"><b id="bgVolVal">35%</b></div>
-      <div class="section-title">轻音乐（单选）</div>
-      <div class="chips" id="musicChips">
-        <button data-music="reverie">Reverie</button>
-        <button data-music="sleeping">Sleeping Alone</button>
-        <button data-music="forestwalk">Forest Walk</button>
-      </div>
-      <div class="music-row">
-        <button id="musicBtn">＋ 本机音乐</button>
-        <span id="musicName">未选择</span>
-      </div>
-      <input type="file" id="musicFile" accept="audio/*" hidden>
-      <div class="row"><span>音乐</span><button class="sw on" id="musicSwitch" title="开关音乐"></button><input type="range" id="musicVol" min="0" max="100" step="1" value="40"><b id="musicVolVal">40%</b></div>
-
-      <div class="section-title">冥想引导（人声）</div>
-      <div class="chips" id="guideChips">
-        <button data-guide="guide_sleep">睡眠引导</button>
-        <button data-guide="guide_focus">正念专注</button>
-        <button data-guide="guide_fatigue">疲劳缓解</button>
-        <button data-guide="guide_anxiety">降低焦虑</button>
-      </div>
-      <div class="row"><span>引导</span><button class="sw on" id="guideSwitch" title="开关人声引导"></button><input type="range" id="guideVol" min="0" max="100" step="1" value="65"><b id="guideVolVal">65%</b></div>
+    <div class="panel-foot">
+      <div class="row"><span>人声</span><button class="sw on" id="guideSwitch" aria-label="开关人声引导"></button><input type="range" id="guideVol" min="0" max="100" step="1" value="80"><b id="guideVolVal">80%</b></div>
       <div id="guideNow" class="guide-now">未选择</div>
+    </div>
+  </section>
+  <div class="block">
+    <div class="section-title"><h2>调音台</h2><small>场景之外，所有参数都能手动调</small></div>
+    <div class="two">
+      <section class="card">
+        <h3>声音层<small>可叠加，各自按响度校准过</small></h3>
+        <div class="sub">自然声</div>
+        <div class="chips" id="nature">
+          <button data-nature="waves">海浪</button>
+          <button data-nature="stream">溪流</button>
+          <button data-nature="birds">鸟鸣</button>
+          <button data-nature="forestrain">雨打芭蕉</button>
+          <button data-nature="heavyrain">大雨</button>
+          <button data-nature="thunder">雷雨</button>
+          <button data-nature="crickets">夏夜虫鸣</button>
+          <button data-nature="fireplace">炉火</button>
+          <button data-nature="library">图书馆</button>
+          <button data-nature="studyroom">自习室</button>
+          <button data-nature="classroom">数学课</button>
+        </div>
+        <div class="sub">噪音</div>
+        <div class="chips" id="layers">
+          <button data-layer="white">白噪音</button>
+          <button data-layer="pink">粉红噪音</button>
+          <button data-layer="brown">棕噪音</button>
+          <button data-layer="wind">风声</button>
+        </div>
+        <div class="row"><span>背景</span><button class="sw on" id="bgSwitch" aria-label="开关背景音"></button><input type="range" id="bgVol" min="0" max="100" step="1" value="35"><b id="bgVolVal">35%</b></div>
+        <div class="sub">轻音乐</div>
+        <div id="musicChips">
+          <div class="mgroup"><span>放松</span><div class="chips">
+            <button data-music="reverie">Reverie</button>
+            <button data-music="sleeping">Sleeping Alone</button>
+            <button data-music="forestwalk">Forest Walk</button>
+          </div></div>
+          <div class="mgroup"><span>工作学习</span><div class="chips">
+            <button data-music="cleansoul">Clean Soul</button>
+            <button data-music="wallpaper">Wallpaper</button>
+            <button data-music="backbay">Backbay Lounge</button>
+            <button data-music="floating">Floating Cities</button>
+          </div></div>
+          <div class="chips" style="margin-top:8px"><button id="musicBtn">＋ 本机音乐</button></div>
+        </div>
+        <div class="music-row"><span id="musicName">未选择本机音乐</span></div>
+        <input type="file" id="musicFile" accept="audio/*" hidden>
+        <div class="row"><span>音乐</span><button class="sw on" id="musicSwitch" aria-label="开关音乐"></button><input type="range" id="musicVol" min="0" max="100" step="1" value="40"><b id="musicVolVal">40%</b></div>
+      </section>
 
-      <div class="section-title">呼吸练习</div>
-      <div class="chips" id="breathChips">
-        <button data-breath="46"><span class="bm">4-6 舒缓呼吸</span><span class="bf">放松减压</span></button>
-        <button data-breath="426"><span class="bm">4-2-6 静心呼吸</span><span class="bf">安抚焦虑</span></button>
-        <button data-breath="478"><span class="bm">4-7-8 安眠呼吸</span><span class="bf">助眠入睡</span></button>
-        <button data-breath="4444"><span class="bm">4-4-4-4 箱式呼吸</span><span class="bf">专注稳定</span></button>
-      </div>
-      <div class="chips" id="breathTimes">
-        <button data-min="2">2 分钟</button>
-        <button data-min="3">3 分钟</button>
-        <button data-min="4">4 分钟</button>
-        <button data-min="5" class="on">5 分钟</button>
-        <button data-min="6">6 分钟</button>
-        <button data-min="8">8 分钟</button>
-        <button data-min="10">10 分钟</button>
-      </div>
-      <div class="row"><span>提示</span><button class="sw on" id="breathVoiceSwitch" title="开关呼吸换气语音提示"></button><input type="range" id="breathVol" min="0" max="100" step="1" value="70"><b id="breathVolVal">70%</b></div>
-      <div class="row"><span style="width:48px">先呼吸</span><button class="sw" id="breathBefore" title="开启后，点冥想模式会先做一轮呼吸练习，再开始人声引导"></button><b id="breathBeforeVal">关</b></div>
+      <section class="card">
+        <h3>双耳节拍<span class="h3r"><small>请戴耳机</small><button class="sw on" id="beatSwitch" aria-label="开关双耳节拍"></button></span></h3>
+        <div class="presets" id="presets"></div>
+        <label class="row" title="左右耳两个音的频率差，决定节拍速度与脑波频段"><span>拍频</span><input type="range" id="beat" min="1" max="40" step="0.1" value="8"><b id="beatVal">8.0 Hz</b></label>
+        <label class="row" title="基础音高，决定听感低沉还是明亮"><span>载波</span><input type="range" id="carrier" min="100" max="400" step="1" value="200"><b id="carrierVal">200 Hz</b></label>
+        <label class="row" title="只调节拍音本身；整体音量在底部播放条"><span>节拍音量</span><input type="range" id="volume" min="0" max="100" step="1" value="20"><b id="volVal">20%</b></label>
+        <details class="fold">
+          <summary>载波层 · 10 组双耳音</summary>
+          <div class="carriers" id="carriers"></div>
+          <p class="fold-note">每组左耳一个音、右耳高一个拍频；各组按载波的谐波排开，越往后越亮。</p>
+        </details>
+      </section>
+    </div>
 
-    </section>
+    <div class="two">
+      <section class="card">
+        <h3>呼吸练习<small>附加选项，可与任何声音同时进行</small></h3>
+        <div class="chips breath-pats" id="breathChips">
+          <button data-breath="46">4-6 舒缓<small>放松减压</small></button>
+          <button data-breath="426">4-2-6 静心<small>安抚焦虑</small></button>
+          <button data-breath="478">4-7-8 安眠<small>助眠入睡</small></button>
+          <button data-breath="4444">4-4-4-4 箱式<small>专注稳定</small></button>
+        </div>
+        <div class="sub" style="margin-top:16px">时长</div>
+        <div class="chips" id="breathTimes">
+          <button data-min="2">2 分钟</button>
+          <button data-min="3">3 分钟</button>
+          <button data-min="5" class="on">5 分钟</button>
+          <button data-min="8">8 分钟</button>
+          <button data-min="10">10 分钟</button>
+        </div>
+        <div class="row"><span>语音提示</span><button class="sw on" id="breathVoiceSwitch" aria-label="开关换气语音提示"></button><input type="range" id="breathVol" min="0" max="100" step="1" value="70"><b id="breathVolVal">70%</b></div>
+        <div class="row"><span>先呼吸</span><button class="sw" id="breathBefore" aria-label="开启后，点场景或引导会先做一轮呼吸练习"></button><b id="breathBeforeVal" style="text-align:left;width:auto">关</b></div>
+        <p class="note">打开「先呼吸」后，点任一场景会先做一轮呼吸，声音照常播放；冥想引导的人声在呼吸结束后才开始。</p>
+        <div style="margin-top:14px"><button class="btn-grad" id="breathStart">开始呼吸练习</button></div>
+      </section>
+      <section class="card">
+        <h3>我的配置</h3>
+        <div class="save-row">
+          <input id="cfgName" placeholder="给当前配置起个名字" maxlength="20">
+          <button class="btn-grad" id="cfgSave">保存</button>
+        </div>
+        <div id="cfgList" class="cfg-list"></div>
+      </section>
+    </div>
+
+    <p class="foot" style="margin:22px 6px 0">思路参考 myNoise 的双耳节拍页。自然声：Chosic（CC0）、archive.org 上 Peter Cusack 的图书馆录音（CC BY-SA 3.0）；Freesound 上 Félix Blume 的香蕉田雨声、lurpsis 的炉火、Elenalostale 的教室环境声（均为 CC0）；「数学课」的讲课声为语音合成；Mixkit 的自习室、虫鸣与雷雨。轻音乐：Scott Buckley《Reverie》、Matthew C. Wright《Sleeping Alone》、Alexander Nakarada《Forest Walk》，以及 Kevin MacLeod（incompetech.com）的《Clean Soul》《Wallpaper》《Backbay Lounge》《Floating Cities》，均为 CC BY 4.0。风声与各类噪音为页面实时合成。</p>
   </div>
 </div>
 
-<button id="fabInstall" class="fab" aria-label="安装到桌面">⤓</button>
+<div class="drawer-mask" id="drawerMask"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle" aria-hidden="true">
+  <div class="drawer-head">
+    <h2 id="drawerTitle">双耳节拍是什么</h2>
+    <button class="drawer-close" id="drawerClose" aria-label="关闭"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="drawer-body intro">
+      <div class="card">
+        <h4>原理 <em>BINAURAL BEATS</em></h4>
+        <svg class="beat-svg" viewBox="0 0 360 96" aria-label="左耳 200 赫兹、右耳 208 赫兹，大脑感知到 8 赫兹拍频">
+          <defs><linearGradient id="bg1" x1="0" x2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs>
+          <text x="0" y="22" fill="rgba(232,228,255,.55)" font-size="11">左耳 200 Hz</text>
+          <path id="wL" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.4"/>
+          <text x="0" y="62" fill="rgba(232,228,255,.55)" font-size="11">右耳 208 Hz</text>
+          <path id="wR" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.4"/>
+          <path d="M228 32 L248 48 L228 64" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.4"/>
+          <path id="wB" fill="none" stroke="url(#bg1)" stroke-width="2.4"/>
+          <text x="262" y="92" fill="rgba(232,228,255,.75)" font-size="11">大脑感知 8 Hz</text>
+        </svg>
+        <p>左右耳分别听到频率略有差别的两个纯音，大脑会把两者的差值合成为一个有节律的「拍」，这就是<b>双耳节拍</b>。拍频落在某个脑波频段，可能引导大脑向对应的状态靠拢，这个过程叫<b>脑波同步</b>。</p>
+      </div>
+      <div class="card">
+        <h4>频段与作用</h4>
+        <div class="bands">
+          <div class="band-row" style="--bc:var(--delta)"><b><i></i>Delta</b><span>0.5–4 Hz</span>深睡、身体恢复</div>
+          <div class="band-row" style="--bc:var(--theta)"><b><i></i>Theta</b><span>4–8 Hz</span>浅睡、冥想、放空</div>
+          <div class="band-row" style="--bc:var(--alpha)"><b><i></i>Alpha</b><span>8–13 Hz</span>放松而清醒</div>
+          <div class="band-row" style="--bc:var(--beta)"><b><i></i>Beta</b><span>13–30 Hz</span>专注、思考、工作</div>
+          <div class="band-row" style="--bc:var(--gamma)"><b><i></i>Gamma</b><span>30 Hz 以上</span>高度警觉</div>
+        </div>
+      </div>
+      <div class="card">
+        <h4>怎么用</h4>
+        <ul>
+          <li><b>必须戴耳机</b>，外放时两只耳朵的声音混在一起，拍频就没了</li>
+          <li>选一个场景直接开始，一次 20–60 分钟，音量能听清即可</li>
+          <li>背景声、音乐、人声引导和呼吸练习可以自由叠加</li>
+          <li>研究结论不一，效果因人而异，不能替代医疗；有癫痫史等情况先咨询医生</li>
+        </ul>
+      </div>
+  </div>
+</aside>
+<div class="dock" id="dock" role="region" aria-label="播放控制">
+  <button class="dock-play js-play" aria-label="播放">
+    <svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+    <svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>
+  </button>
+  <div class="dock-art" aria-hidden="true"></div>
+  <div class="dock-info">
+    <div id="dockTitle">深度睡眠</div>
+    <div id="dockSub">1.0 Hz · Delta</div>
+  </div>
+  <label class="dock-vol" title="总音量">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></svg>
+    <input type="range" id="masterVol" min="0" max="100" step="1" value="80" aria-label="总音量"><b id="masterVolVal">80%</b>
+  </label>
+</div>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 (function(){
@@ -391,87 +655,90 @@
     if (t) { t.textContent = "脚本出错：" + (ev && ev.message ? ev.message : "未知"); }
   });
   var $ = function(s){ return document.querySelector(s); };
-  var state = { playing:false, beat:8, carrier:200, volume:20, timerMin:0, timerDeadline:0, bgVol:35, musicVol:40, music:null, guide:null, guideVol:65, guideOn:true, breathKey:"46", breathMin:5, breathBefore:false, breathVol:70, breathVoiceOn:true, bgOn:true, musicOn:true, carrierVols:[60,55,50,45,40,35,30,25,20,15], layers:{ white:false, pink:false, brown:false, rain:false }, nature:{ waves:false, stream:false, birds:false, forestrain:false, heavyrain:false, library:false, studyroom:false } };
+  var state = { beatOn:true, masterVol:80, playing:false, beat:8, carrier:200, volume:20, timerMin:0, timerDeadline:0, bgVol:35, musicVol:40, music:null, guide:null, guideVol:65, guideOn:true, breathKey:"46", breathMin:5, breathBefore:false, breathVol:70, breathVoiceOn:true, bgOn:true, musicOn:true, carrierVols:[60,55,50,45,40,35,30,25,20,15], layers:{ white:false, pink:false, brown:false, wind:false }, nature:{ waves:false, stream:false, birds:false, forestrain:false, heavyrain:false, thunder:false, crickets:false, fireplace:false, library:false, studyroom:false, classroom:false } };
+  // 音量为响度归一化之后的档位；带人声的模式背景压低，保证人声高出背景约 20 dB
+  var NONE_L = { white: false, pink: false, brown: false, wind: false };
+  function L(o){ var r = JSON.parse(JSON.stringify(NONE_L)); for (var k in o) { r[k] = o[k]; } return r; }
+  var NONE_N = { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, thunder: false, crickets: false, fireplace: false, library: false, studyroom: false, classroom: false };
+  function N(o){ var r = JSON.parse(JSON.stringify(NONE_N)); for (var k in o) { r[k] = o[k]; } return r; }
   var BUILTIN_MODES = [
-    { name: "深度睡眠", beat: 1, carrier: 180, volume: 16, timerMin: 60, bgVol: 30, musicVol: 30, music: null,
-      carrierVols: [72,55,35,15,0,0,0,0,0,0],
-      layers: { white: false, pink: false, brown: true, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: true, heavyrain: true, library: false, studyroom: false } },
-    { name: "失眠缓解", beat: 2, carrier: 180, volume: 16, timerMin: 45, bgVol: 28, musicVol: 28, music: "sleeping",
-      carrierVols: [72,58,42,22,10,0,0,0,0,0],
-      layers: { white: false, pink: false, brown: true, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } },
-    { name: "午休小憩", beat: 4, carrier: 200, volume: 18, timerMin: 30, bgVol: 26, musicVol: 30, music: "sleeping",
-      carrierVols: [62,56,48,36,22,12,4,0,0,0],
-      layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: true, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } },
-    { name: "冥想放松", beat: 6, carrier: 190, volume: 18, timerMin: 20, bgVol: 30, musicVol: 28, music: null,
-      carrierVols: [56,52,48,38,28,18,10,4,0,0],
-      layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: true, stream: false, birds: true, forestrain: false, heavyrain: false, library: false, studyroom: false } },
-    { name: "睡前阅读", beat: 8, carrier: 200, volume: 19, timerMin: 45, bgVol: 28, musicVol: 26, music: "forestwalk",
-      carrierVols: [52,50,48,42,32,22,15,9,4,0],
-      layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, library: true, studyroom: false } },
-    { name: "看书自习", beat: 12, carrier: 200, volume: 20, timerMin: 45, bgVol: 28, musicVol: 24, music: null,
-      carrierVols: [46,48,50,46,40,30,22,15,9,4],
-      layers: { white: false, pink: true, brown: false, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, library: true, studyroom: false } },
-    { name: "学习记忆", beat: 10, carrier: 210, volume: 20, timerMin: 30, bgVol: 26, musicVol: 22, music: null,
-      carrierVols: [48,50,50,46,38,28,20,12,6,0],
-      layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: true } },
-    { name: "专注工作", beat: 16, carrier: 220, volume: 22, timerMin: 45, bgVol: 32, musicVol: 26, music: "reverie",
-      carrierVols: [40,44,48,50,46,40,32,24,16,10],
-      layers: { white: false, pink: false, brown: true, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: true } },
-    { name: "深度工作", beat: 20, carrier: 220, volume: 22, timerMin: 60, bgVol: 30, musicVol: 24, music: "reverie",
-      carrierVols: [36,40,46,50,50,46,42,36,28,20],
-      layers: { white: false, pink: false, brown: true, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } },
-    { name: "早晨唤醒", beat: 24, carrier: 220, volume: 20, timerMin: 15, bgVol: 26, musicVol: 24, music: "forestwalk",
-      carrierVols: [34,40,46,50,50,46,40,32,24,16],
-      layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: false, stream: false, birds: true, forestrain: false, heavyrain: false, library: false, studyroom: false } },
-    { name: "提神警觉", beat: 32, carrier: 240, volume: 22, timerMin: 10, bgVol: 20, musicVol: 20, music: null,
-      carrierVols: [30,36,42,48,50,50,46,40,34,28],
-      layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } },
-    { name: "睡眠引导", guide: "guide_sleep", beat: 2, carrier: 170, volume: 14, timerMin: 50, bgVol: 20, musicVol: 0, music: null,
-      carrierVols: [72,58,42,20,8,0,0,0,0,0],
-      layers: { white: false, pink: false, brown: true, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: true, heavyrain: true, library: false, studyroom: false } },
-    { name: "正念专注", guide: "guide_focus", beat: 10, carrier: 200, volume: 18, timerMin: 15, bgVol: 16, musicVol: 0, music: null,
-      carrierVols: [46,48,50,46,40,30,22,15,9,4],
-      layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: false, stream: true, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } },
-    { name: "疲劳缓解", guide: "guide_fatigue", beat: 5, carrier: 190, volume: 16, timerMin: 15, bgVol: 18, musicVol: 0, music: null,
-      carrierVols: [62,56,48,34,20,10,4,0,0,0],
-      layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: true, stream: false, birds: false, forestrain: false, heavyrain: false, library: false, studyroom: false } },
-    { name: "降低焦虑", guide: "guide_anxiety", beat: 8, carrier: 200, volume: 16, timerMin: 15, bgVol: 18, musicVol: 0, music: null,
-      carrierVols: [56,52,48,40,28,18,10,4,0,0],
-      layers: { white: false, pink: false, brown: false, rain: false },
-      nature: { waves: false, stream: false, birds: false, forestrain: true, heavyrain: false, library: false, studyroom: false } }
+    { name: "深度睡眠", cat: "sleep", desc: "1 Hz Delta 慢波，叠雨打芭蕉、大雨和棕噪音，帮助沉入深睡。",
+      beat: 1, carrier: 180, volume: 16, timerMin: 60, bgVol: 30, musicVol: 30, music: null,
+      carrierVols: [72,55,35,15,0,0,0,0,0,0], layers: L({ brown: true }), nature: N({ forestrain: true, heavyrain: true }) },
+    { name: "失眠缓解", cat: "sleep", desc: "2 Hz 慢波配轻柔钢琴与夏夜虫鸣，适合躺下后脑子还停不下来的时候。",
+      beat: 2, carrier: 180, volume: 16, timerMin: 45, bgVol: 22, musicVol: 34, music: "sleeping",
+      carrierVols: [72,58,42,22,10,0,0,0,0,0], layers: L({ brown: true }), nature: N({ crickets: true }) },
+    { name: "午休小憩", cat: "relax", desc: "4 Hz Theta 配海浪与钢琴，30 分钟后自动停止，醒来不发沉。",
+      beat: 4, carrier: 200, volume: 18, timerMin: 30, bgVol: 30, musicVol: 26, music: "sleeping",
+      carrierVols: [62,56,48,36,22,12,4,0,0,0], layers: L({}), nature: N({ waves: true }) },
+    { name: "冥想放松", cat: "relax", desc: "6 Hz Theta，海浪和鸟鸣铺底，适合静坐放空。",
+      beat: 6, carrier: 190, volume: 18, timerMin: 20, bgVol: 32, musicVol: 28, music: null,
+      carrierVols: [56,52,48,38,28,18,10,4,0,0], layers: L({}), nature: N({ waves: true, birds: true }) },
+    { name: "睡前阅读", cat: "relax", desc: "8 Hz Alpha，图书馆的翻书声与炉火，再加一点吉他，放松但保持清醒。",
+      beat: 8, carrier: 200, volume: 19, timerMin: 45, bgVol: 34, musicVol: 26, music: "forestwalk",
+      carrierVols: [52,50,48,42,32,22,15,9,4,0], layers: L({}), nature: N({ library: true, fireplace: true }) },
+    { name: "看书自习", cat: "focus", desc: "12 Hz Alpha，粉红噪音隔掉杂音，图书馆氛围配一点钢琴，陪你读完一章。",
+      beat: 12, carrier: 200, volume: 20, timerMin: 45, bgVol: 26, musicVol: 26, music: "cleansoul",
+      carrierVols: [46,48,50,46,40,30,22,15,9,4], layers: L({ pink: true }), nature: N({ library: true }) },
+    { name: "学习记忆", cat: "focus", desc: "10 Hz Alpha 配自习室环境声，适合背诵和复习。",
+      beat: 10, carrier: 210, volume: 20, timerMin: 30, bgVol: 36, musicVol: 22, music: null,
+      carrierVols: [48,50,50,46,38,28,20,12,6,0], layers: L({}), nature: N({ studyroom: true }) },
+    { name: "专注工作", cat: "focus", desc: "16 Hz Beta，轻音乐加棕噪音，适合需要持续输出的工作。",
+      beat: 16, carrier: 220, volume: 22, timerMin: 45, bgVol: 28, musicVol: 32, music: "wallpaper",
+      carrierVols: [40,44,48,50,46,40,32,24,16,10], layers: L({ brown: true }), nature: N({ studyroom: true }) },
+    { name: "深度工作", cat: "focus", desc: "20 Hz Beta 配漂浮感的电子氛围乐，60 分钟一段，适合长时间攻坚。",
+      beat: 20, carrier: 220, volume: 22, timerMin: 60, bgVol: 26, musicVol: 32, music: "floating",
+      carrierVols: [36,40,46,50,50,46,42,36,28,20], layers: L({ brown: true }), nature: N({}) },
+    { name: "早晨唤醒", cat: "focus", desc: "24 Hz Beta 配鸟鸣与吉他，15 分钟温和开机。",
+      beat: 24, carrier: 220, volume: 20, timerMin: 15, bgVol: 34, musicVol: 28, music: "forestwalk",
+      carrierVols: [34,40,46,50,50,46,40,32,24,16], layers: L({}), nature: N({ birds: true }) },
+    { name: "提神警觉", cat: "focus", desc: "32 Hz Gamma，短时提神，10 分钟后自动停止。",
+      beat: 32, carrier: 240, volume: 22, timerMin: 10, bgVol: 20, musicVol: 20, music: null,
+      carrierVols: [30,36,42,48,50,50,46,40,34,28], layers: L({}), nature: N({}) },
+    { name: "睡眠引导", cat: "meditate", also: "sleep", guide: "guide_sleep", desc: "身体扫描人声引导，配 2 Hz 慢波和细雨，带你放空入睡。",
+      beat: 2, carrier: 170, volume: 12, timerMin: 50, bgVol: 14, musicVol: 0, music: null, guideVol: 85,
+      carrierVols: [72,58,42,20,8,0,0,0,0,0], layers: L({ brown: true }), nature: N({ forestrain: true, heavyrain: true }) },
+    { name: "正念专注", cat: "meditate", also: "focus", guide: "guide_focus", desc: "11 分钟正念练习，配 10 Hz Alpha 与溪流声。",
+      beat: 10, carrier: 200, volume: 14, timerMin: 15, bgVol: 16, musicVol: 0, music: null, guideVol: 80,
+      carrierVols: [46,48,50,46,40,30,22,15,9,4], layers: L({}), nature: N({ stream: true }) },
+    { name: "疲劳缓解", cat: "meditate", also: "relax", guide: "guide_fatigue", desc: "23 分钟放松练习，配 5 Hz Theta 与海浪。",
+      beat: 5, carrier: 190, volume: 13, timerMin: 26, bgVol: 16, musicVol: 0, music: null, guideVol: 80,
+      carrierVols: [62,56,48,34,20,10,4,0,0,0], layers: L({}), nature: N({ waves: true }) },
+    { name: "降低焦虑", cat: "meditate", guide: "guide_anxiety", desc: "15 分钟慈心练习，配 8 Hz Alpha 与雨打芭蕉。",
+      beat: 8, carrier: 200, volume: 13, timerMin: 18, bgVol: 16, musicVol: 0, music: null, guideVol: 80,
+      carrierVols: [56,52,48,40,28,18,10,4,0,0], layers: L({}), nature: N({ forestrain: true }) }
   ];
+  // 各音频的响度归一化系数：背景声与音乐拉到约 -24 dBFS，人声约 -16 dBFS（按有声段 RMS 实测）
+  var AUDIO_GAIN = { waves: 2.79, stream: 2.45, birds: 2.75, forestrain: 3.93, thunder: 1.51, crickets: 2.15, fireplace: 1.58, classroom: 0.5, heavyrain: 0.36, library: 3.85, studyroom: 6.1,
+    reverie: 0.44, sleeping: 0.68, forestwalk: 0.41, cleansoul: 1.3, wallpaper: 0.24, backbay: 0.74, floating: 0.72,
+    guide_sleep: 1.64, guide_focus: 1.82, guide_fatigue: 1.64, guide_anxiety: 1.86 };
+  function normOf(k){ return AUDIO_GAIN[k] || 1; }
+  function musicNorm(){ return state.music && state.music !== "local" ? normOf(state.music) : 1; }
+  var CAT_LABEL = { focus: "专注", relax: "放松", sleep: "睡眠", meditate: "冥想" };
 
   var presets = [
-    { hz:1,  band:"Delta", name:"深睡", color:"#60a5fa", vols:[72,55,35,15,0,0,0,0,0,0] },
-    { hz:2,  band:"Delta", name:"沉睡", color:"#60a5fa", vols:[72,58,42,22,10,0,0,0,0,0] },
-    { hz:3,  band:"Delta", name:"入梦", color:"#60a5fa", vols:[68,58,46,30,16,6,0,0,0,0] },
-    { hz:4,  band:"Theta", name:"困倦", color:"#a78bfa", vols:[62,56,48,36,22,12,4,0,0,0] },
-    { hz:6,  band:"Theta", name:"梦境", color:"#a78bfa", vols:[56,52,48,38,28,18,10,4,0,0] },
-    { hz:8,  band:"Alpha", name:"放松", color:"#5eead4", vols:[52,50,48,42,32,22,15,9,4,0] },
-    { hz:12, band:"Alpha", name:"清醒", color:"#5eead4", vols:[46,48,50,46,40,30,22,15,9,4] },
-    { hz:16, band:"Beta",  name:"专注", color:"#fbbf24", vols:[40,44,48,50,46,40,32,24,16,10] },
-    { hz:24, band:"Beta",  name:"活跃", color:"#fbbf24", vols:[34,40,46,50,50,46,40,32,24,16] },
-    { hz:32, band:"Gamma", name:"警觉", color:"#fb7185", vols:[30,36,42,48,50,50,46,40,34,28] }
+    { hz:1,  band:"Delta", name:"深睡", color:"var(--delta)", vols:[72,55,35,15,0,0,0,0,0,0] },
+    { hz:2,  band:"Delta", name:"沉睡", color:"var(--delta)", vols:[72,58,42,22,10,0,0,0,0,0] },
+    { hz:3,  band:"Delta", name:"入梦", color:"var(--delta)", vols:[68,58,46,30,16,6,0,0,0,0] },
+    { hz:4,  band:"Theta", name:"困倦", color:"var(--theta)", vols:[62,56,48,36,22,12,4,0,0,0] },
+    { hz:6,  band:"Theta", name:"梦境", color:"var(--theta)", vols:[56,52,48,38,28,18,10,4,0,0] },
+    { hz:8,  band:"Alpha", name:"放松", color:"var(--alpha)", vols:[52,50,48,42,32,22,15,9,4,0] },
+    { hz:12, band:"Alpha", name:"清醒", color:"var(--alpha)", vols:[46,48,50,46,40,30,22,15,9,4] },
+    { hz:16, band:"Beta",  name:"专注", color:"var(--beta)", vols:[40,44,48,50,46,40,32,24,16,10] },
+    { hz:24, band:"Beta",  name:"活跃", color:"var(--beta)", vols:[34,40,46,50,50,46,40,32,24,16] },
+    { hz:32, band:"Gamma", name:"警觉", color:"var(--gamma)", vols:[30,36,42,48,50,50,46,40,34,28] }
   ];
 
-  var ctx = null, merger = null, master = null, gainL = null, gainR = null;
+  var ctx = null, merger = null, master = null, outBus = null, limiter = null;
+  // 载波层：按 载波/2 的谐波排开（2,3,4…14 次），每层左耳 f、右耳 f+拍频，
+  // 同一只耳朵里的各层相差至少 载波/2，只形成和声，不会产生单耳拍。
+  var CARRIER_RATIOS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7];
+  function layerFreq(i){ return state.carrier * CARRIER_RATIOS[i]; }
+  function layerGainVal(i){ return state.carrierVols[i] / 100 * 0.22 / Math.sqrt(CARRIER_RATIOS[i]); }
+  var carrierOscsR = [];
   var carrierOscs = [], carrierGains = [], bgMaster = null, layerGains = {};
-  var LAYER_BASE = { rain:0.12, white:0.10, pink:0.16, brown:0.22 };
-  var AUDIO_DATA = {"waves":"./audio/ocean-waves.mp3","stream":"./audio/forest-stream.mp3","birds":"./audio/forest-birds.mp3","forestrain":"./audio/rain-forest.mp3","heavyrain":"./audio/heavy-rain.mp3","library":"./audio/library.mp3","studyroom":"./audio/studyroom-new.mp3","reverie":"./audio/reverie.mp3","sleeping":"./audio/sleeping-alone.mp3","forestwalk":"./audio/forest-walk.mp3","guide_sleep":"./audio/guide-sleep.mp3","guide_focus":"./audio/guide-focus.mp3","guide_fatigue":"./audio/guide-fatigue.mp3","guide_anxiety":"./audio/guide-anxiety.mp3","breath_inhale":"./audio/breath-inhale.mp3","breath_hold":"./audio/breath-hold.mp3","breath_exhale":"./audio/breath-exhale.mp3"};
+  var LAYER_BASE = { white:0.10, pink:0.16, brown:0.22, wind:0.5 };
+  var AUDIO_DATA = {"waves":"./audio/ocean-waves.mp3","stream":"./audio/forest-stream.mp3","birds":"./audio/forest-birds.mp3","forestrain":"./audio/banana-rain.m4a","thunder":"./audio/thunder.m4a","crickets":"./audio/crickets.m4a","fireplace":"./audio/fireplace.m4a","classroom":"./audio/mathclass.m4a","heavyrain":"./audio/heavy-rain.mp3","library":"./audio/library.mp3","studyroom":"./audio/studyroom-new.mp3","reverie":"./audio/reverie.mp3","sleeping":"./audio/sleeping-alone.mp3","forestwalk":"./audio/forest-walk.mp3","cleansoul":"./audio/clean-soul.m4a","wallpaper":"./audio/wallpaper.m4a","backbay":"./audio/backbay-lounge.m4a","floating":"./audio/floating-cities.m4a","guide_sleep":"./audio/guide-sleep.mp3","guide_focus":"./audio/guide-focus.mp3","guide_fatigue":"./audio/guide-fatigue.mp3","guide_anxiety":"./audio/guide-anxiety.mp3","breath_inhale":"./audio/breath-inhale.mp3","breath_hold":"./audio/breath-hold.mp3","breath_exhale":"./audio/breath-exhale.mp3"};
   var bufferCache = {};        // key -> AudioBuffer 或解码中的 Promise
   var musicBus = null;         // 音乐总线 -> 分析器 -> 输出
   var musicBuffer = null;      // 当前音乐（已裁剪首尾）
@@ -493,6 +760,8 @@
   var analyser = null, freqData = null;
 
   function volToGain(v){ return Math.pow(v / 100, 1.4) * 0.6; }
+  function beatGainVal(){ return state.beatOn ? volToGain(state.volume) : 0; }
+  function masterToGain(v){ return Math.pow(v / 100, 1.6) * 1.25; }
 
   function makeNoiseBuffer(type, seconds){
     var len = Math.floor(ctx.sampleRate * seconds);
@@ -546,13 +815,18 @@
     src(pink).connect(layerGains.pink);
     layerGains.brown = out();
     src(brown).connect(layerGains.brown);
-    layerGains.rain = out();
-    var rainF = ctx.createBiquadFilter();
-    rainF.type = "highpass";
-    rainF.frequency.value = 1400;
-    var rainSrc = src(white);
-    rainSrc.connect(rainF);
-    rainF.connect(layerGains.rain);
+    // 风声：粉红噪音过带通，中心频率与音量各由一个极慢的 LFO 推动，形成一阵一阵的风
+    layerGains.wind = out();
+    var windBP = ctx.createBiquadFilter();
+    windBP.type = "bandpass"; windBP.Q.value = 0.9; windBP.frequency.value = 520;
+    var windLfo = ctx.createOscillator(); windLfo.frequency.value = 0.07;
+    var windLfoG = ctx.createGain(); windLfoG.gain.value = 300;
+    windLfo.connect(windLfoG); windLfoG.connect(windBP.frequency); windLfo.start();
+    var gust = ctx.createGain(); gust.gain.value = 0.7;
+    var gustLfo = ctx.createOscillator(); gustLfo.frequency.value = 0.11;
+    var gustG = ctx.createGain(); gustG.gain.value = 0.3;
+    gustLfo.connect(gustG); gustG.connect(gust.gain); gustLfo.start();
+    src(pink).connect(windBP); windBP.connect(gust); gust.connect(layerGains.wind);
   }
 
   function rampLayer(name, on){
@@ -568,7 +842,7 @@
     if (!natureBus[key]) {
       var g = ctx.createGain();
       g.gain.value = 0;
-      g.connect(ctx.destination);
+      g.connect(outBus);
       natureBus[key] = g;
     }
     return natureBus[key];
@@ -580,7 +854,7 @@
     var seq = natureSeq[key];
     if (on && state.bgOn) {
       var bus = ensureNatureBus(key);
-      bus.gain.setTargetAtTime(state.bgVol / 100 * 0.9, ctx.currentTime, 0.15);
+      bus.gain.setTargetAtTime(state.bgVol / 100 * 0.9 * normOf(key), ctx.currentTime, 0.15);
       if (bufferCache[key] && bufferCache[key].length) {
         if (!natureLoopers[key]) {
           natureLoopers[key] = createLooper(bufferCache[key], bus, LOOP_XFADE);
@@ -608,7 +882,7 @@
   function updateNatureVolume(){
     if (!ctx) { return; }
     Object.keys(natureLoopers).forEach(function(k){
-      if (natureBus[k]) { natureBus[k].gain.setTargetAtTime(state.bgVol / 100 * 0.9, ctx.currentTime, 0.08); }
+      if (natureBus[k]) { natureBus[k].gain.setTargetAtTime(state.bgVol / 100 * 0.9 * normOf(k), ctx.currentTime, 0.08); }
     });
   }
 
@@ -790,11 +1064,11 @@
     if (!ctx) { return false; }
     if (musicBus) { return true; }
     musicBus = ctx.createGain();
-    musicBus.gain.value = state.musicOn ? state.musicVol / 100 : 0;
+    musicBus.gain.value = state.musicOn ? state.musicVol / 100 * musicNorm() : 0;
     analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
     musicBus.connect(analyser);
-    analyser.connect(ctx.destination);
+    analyser.connect(outBus);
     freqData = new Uint8Array(analyser.frequencyBinCount);
     return true;
   }
@@ -805,7 +1079,7 @@
     musicLooper = createLooper(musicBuffer, musicBus, LOOP_XFADE);
     musicLooper.start(0);
     musicActive = true;
-    musicBus.gain.setTargetAtTime(state.musicOn ? state.musicVol / 100 : 0, ctx.currentTime, 0.08);
+    musicBus.gain.setTargetAtTime(state.musicOn ? state.musicVol / 100 * musicNorm() : 0, ctx.currentTime, 0.08);
   }
 
   function playMusic(key){
@@ -813,14 +1087,12 @@
     if (!ensureMusicChain()) { return; }
     var seq = ++musicSeq;
     state.music = key;
-    state.musicOn = true;
-    if ($("#musicSwitch")) { $("#musicSwitch").classList.add("on"); }
     highlightMusic();
     if (musicLooper) { musicLooper.stop(); musicLooper = null; }
     musicActive = false;
     musicBuffer = null;
     if (musicStream) { stopStreamAudio(musicStream, 0.15); musicStream = null; }
-    musicBus.gain.setTargetAtTime(state.musicOn ? state.musicVol / 100 : 0, ctx.currentTime, 0.08);
+    musicBus.gain.setTargetAtTime(state.musicOn ? state.musicVol / 100 * musicNorm() : 0, ctx.currentTime, 0.08);
     if (bufferCache[key] && bufferCache[key].length) {
       musicBuffer = bufferCache[key];
       startMusicLooper();
@@ -852,8 +1124,8 @@
     if (!ctx) { return null; }
     if (!guideBus) {
       guideBus = ctx.createGain();
-      guideBus.gain.value = state.guideOn ? state.guideVol / 100 : 0;
-      guideBus.connect(ctx.destination);
+      guideBus.gain.value = state.guideOn ? state.guideVol / 100 * normOf(state.guide) : 0;
+      guideBus.connect(outBus);
     }
     return guideBus;
   }
@@ -890,7 +1162,7 @@
     var bus = ensureGuideBus();
     if (!bus) { return; }
     if (guideEl && guideKey === key && !guideEl.ended) {
-      bus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 : 0, ctx.currentTime, 0.2);
+      bus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 * normOf(state.guide) : 0, ctx.currentTime, 0.2);
       var pr = guideEl.play();
       if (pr && pr.catch) { pr.catch(function(){}); }
       guideActive = true;
@@ -900,12 +1172,16 @@
     }
     stopGuide();
     var seq = ++guideSeq;
+    state.guide = key;
     var el = new Audio();
     el.src = AUDIO_DATA[key];
     el.loop = false;
     el.preload = "auto";
     el.addEventListener("ended", function(){
-      if (seq === guideSeq) { guideActive = false; syncGuideUI(); }
+      if (seq === guideSeq) {
+        guideActive = false; syncGuideUI(); updateDock();
+        if (state.playing && state.timerMin && Date.now() >= state.timerDeadline) { stopPlayback(); }
+      }
     });
     el.addEventListener("error", function(){
       if (seq === guideSeq) { guideActive = false; syncGuideUI(); }
@@ -916,7 +1192,7 @@
     } catch (e) {}
     bus.gain.cancelScheduledValues(ctx.currentTime);
     bus.gain.setValueAtTime(0, ctx.currentTime);
-    bus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 : 0, ctx.currentTime, 0.25);
+    bus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 * normOf(state.guide) : 0, ctx.currentTime, 0.25);
     var p = el.play();
     if (p && p.catch) {
       p.catch(function(){ if (seq === guideSeq) { guideActive = false; syncGuideUI(); } });
@@ -925,7 +1201,7 @@
     guideKey = key;
     guideActive = true;
     state.guide = key;
-    syncGuideChips();
+    updateDock();
     syncGuideUI();
   }
 
@@ -934,19 +1210,16 @@
     return map[key] || "";
   }
 
-  function syncGuideChips(){
-    var btns = document.querySelectorAll("#guideChips button");
-    for (var i = 0; i < btns.length; i++) { btns[i].classList.toggle("on", btns[i].dataset.guide === state.guide); }
-  }
+  function syncGuideChips(){}
 
   function syncGuideUI(){
     var el = $("#guideNow");
     if (!el) { return; }
-    if (!state.guide) { el.textContent = "未选择"; return; }
+    if (!state.guide) { el.textContent = "点上面任一引导开始，背景声会自动压低。"; return; }
     var nm = guideLabel(state.guide);
     if (guideActive) { el.innerHTML = "正在播放：<b>" + nm + "</b>"; }
     else if (state.playing && state.guideOn) { el.innerHTML = "准备播放：<b>" + nm + "</b>"; }
-    else { el.innerHTML = "已选：<b>" + nm + "</b>（点上面的按钮可重播）"; }
+    else { el.innerHTML = "已选：<b>" + nm + "</b> · 再点一次卡片可重播"; }
   }
 
   // ---------- 呼吸练习 ----------
@@ -970,28 +1243,37 @@
       g.gain.exponentialRampToValueAtTime(0.16, t + 0.06);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 2.2);
       osc.connect(g);
-      g.connect(ctx.destination);
+      g.connect(outBus);
       osc.start(t);
       osc.stop(t + 2.3);
     } catch (e) {}
   }
 
-  var breathVoiceEls = {};
-  function playBreathVoice(name){
-    if (!state.breathVoiceOn) { return; }
-    var src = AUDIO_DATA && AUDIO_DATA["breath_" + name];
-    if (!src) { return; }
-    var el = breathVoiceEls[name];
-    if (!el) {
-      el = new Audio();
-      el.preload = "auto";
-      el.src = src;
-      breathVoiceEls[name] = el;
+  var breathBus = null;
+  function ensureBreathBus(){
+    if (!ctx) { return null; }
+    if (!breathBus) {
+      breathBus = ctx.createGain();
+      breathBus.gain.value = Math.pow(state.breathVol / 100, 1.3) * 1.4;
+      breathBus.connect(outBus);
     }
-    try { el.currentTime = 0; } catch (e) {}
-    el.volume = Math.pow(state.breathVol / 100, 1.3);
-    var p = el.play();
-    if (p && p.catch) { p.catch(function(){}); }
+    return breathBus;
+  }
+  function preloadBreathVoices(){
+    ["inhale", "hold", "exhale"].forEach(function(n){ getBuffer("breath_" + n); });
+  }
+  function playBreathVoice(name){
+    if (!state.breathVoiceOn || !ctx) { return; }
+    var key = "breath_" + name;
+    if (!AUDIO_DATA[key]) { return; }
+    var bus = ensureBreathBus();
+    getBuffer(key).then(function(buf){
+      if (!buf || !buf.length || !breath.active) { return; }
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(bus);
+      src.start();
+    });
   }
 
   function setBreathPhaseUI(ph){
@@ -1031,6 +1313,7 @@
 
   function startBreath(key, min, onDone){
     ensureAudio();
+    preloadBreathVoices();
     pauseGuide();
     if (breath.active) { clearInterval(breath.timer); }
     breath.key = key || state.breathKey;
@@ -1042,6 +1325,11 @@
     var p = BREATHS[breath.key].phases;
     breath.phaseEndAt = Date.now() + p[0].sec * 1000;
     $("#breathOverlay").classList.add("on");
+    var stg = $(".hero").getBoundingClientRect();
+    if (stg.top < 0 || stg.bottom > window.innerHeight) {
+      try { $(".hero").scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { $(".hero").scrollIntoView(); }
+    }
+    updateDock();
     setBreathPhaseUI(p[0]);
     updateBreathUI();
     clearInterval(breath.timer);
@@ -1055,6 +1343,7 @@
     breath.onDone = null;
     breath.active = false;
     $("#breathOverlay").classList.remove("on");
+    updateDock();
     if (runCallback && cb) { setTimeout(cb, 900); }
   }
 
@@ -1076,14 +1365,7 @@
     }
   }
 
-  function applyTheme(t){
-    theme = (t === "light") ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", theme);
-    $("#themeBtn").textContent = theme === "light" ? "🌙 深色" : "☀ 浅色";
-    var metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) { metaTheme.setAttribute("content", theme === "light" ? "#f3f6fc" : "#0b0e14"); }
-    try { localStorage.setItem("binaural-theme-v2", theme); } catch(e) {}
-  }
+  function applyTheme(){ theme = "dark"; }
 
   function ensureAudio(){
     if (ctx) {
@@ -1092,33 +1374,47 @@
     }
     var AC = window.AudioContext || window.webkitAudioContext;
     ctx = new AC();
-    merger = ctx.createChannelMerger(2);
+    limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -10;
+    limiter.knee.value = 10;
+    limiter.ratio.value = 6;
+    limiter.attack.value = 0.005;
+    limiter.release.value = 0.25;
+    outBus = ctx.createGain();
+    outBus.gain.value = masterToGain(state.masterVol);
+    outBus.connect(limiter);
+    limiter.connect(ctx.destination);
     master = ctx.createGain();
     master.gain.value = 0;
     for (var ci = 0; ci < 10; ci++) {
-      var co = ctx.createOscillator();
-      co.type = "sine";
-      co.frequency.value = state.carrier + ci * state.beat;
+      var lm = ctx.createChannelMerger(2);
+      var oL = ctx.createOscillator(), oR = ctx.createOscillator();
+      oL.type = "sine"; oR.type = "sine";
+      oL.frequency.value = layerFreq(ci);
+      oR.frequency.value = layerFreq(ci) + state.beat;
+      oL.connect(lm, 0, 0);
+      oR.connect(lm, 0, 1);
       var cg = ctx.createGain();
-      cg.gain.value = state.carrierVols[ci] / 100 * 0.22;
-      co.connect(cg);
-      cg.connect(merger, 0, ci % 2);
-      co.start();
-      carrierOscs.push(co);
+      cg.gain.value = layerGainVal(ci);
+      lm.connect(cg);
+      cg.connect(master);
+      oL.start(); oR.start();
+      carrierOscs.push(oL);
+      carrierOscsR.push(oR);
       carrierGains.push(cg);
     }
-    merger.connect(master); master.connect(ctx.destination);
+    master.connect(outBus);
 
     bgMaster = ctx.createGain();
     bgMaster.gain.value = state.bgOn ? state.bgVol / 100 : 0;
-    bgMaster.connect(ctx.destination);
+    bgMaster.connect(outBus);
     buildBackground();
   }
 
   function updateCarrierLabels(){
     for (var i = 0; i < 10; i++) {
       var el = document.getElementById("clab" + i);
-      if (el) { el.textContent = (i + 1) + " · " + Math.round(state.carrier + i * state.beat) + "Hz"; }
+      if (el) { el.innerHTML = "<i></i>" + Math.round(layerFreq(i)) + " / " + (Math.round((layerFreq(i) + state.beat) * 10) / 10) + " Hz"; }
     }
   }
 
@@ -1127,9 +1423,9 @@
     if (!ctx) { return; }
     var t = ctx.currentTime;
     for (var i = 0; i < carrierOscs.length; i++) {
-      var f = state.carrier + i * state.beat;
-      if (smooth) { carrierOscs[i].frequency.setTargetAtTime(f, t, 0.06); }
-      else { carrierOscs[i].frequency.value = f; }
+      var f = layerFreq(i), fr = f + state.beat;
+      if (smooth) { carrierOscs[i].frequency.setTargetAtTime(f, t, 0.06); carrierOscsR[i].frequency.setTargetAtTime(fr, t, 0.06); }
+      else { carrierOscs[i].frequency.value = f; carrierOscsR[i].frequency.value = fr; }
     }
   }
 
@@ -1144,7 +1440,7 @@
         if (el.nextSibling) { el.nextSibling.textContent = state.carrierVols[i] + "%"; }
       }
       if (carrierGains[i] && ctx) {
-        carrierGains[i].gain.setTargetAtTime(state.carrierVols[i] / 100 * 0.22, ctx.currentTime, 0.05);
+        carrierGains[i].gain.setTargetAtTime(layerGainVal(i), ctx.currentTime, 0.05);
       }
     }
   }
@@ -1159,7 +1455,7 @@
         var lab = document.createElement("span");
         lab.className = "clab";
         lab.id = "clab" + idx;
-        lab.textContent = (idx + 1) + " · " + Math.round(state.carrier + idx * state.beat) + "Hz";
+        lab.innerHTML = "<i></i>" + Math.round(layerFreq(idx)) + " Hz";
         var inp = document.createElement("input");
         inp.id = "cv" + idx;
         inp.type = "range";
@@ -1168,10 +1464,11 @@
         var val = document.createElement("b");
         val.textContent = state.carrierVols[idx] + "%";
         inp.addEventListener("input", function(){
+          paintRange(inp);
           state.carrierVols[idx] = parseInt(inp.value, 10);
           val.textContent = state.carrierVols[idx] + "%";
           if (carrierGains[idx] && ctx) {
-            carrierGains[idx].gain.setTargetAtTime(state.carrierVols[idx] / 100 * 0.22, ctx.currentTime, 0.05);
+            carrierGains[idx].gain.setTargetAtTime(layerGainVal(idx), ctx.currentTime, 0.05);
           }
         });
         item.appendChild(lab);
@@ -1184,11 +1481,12 @@
 
   function startPlayback(){
     ensureAudio();
+    headphoneHint();
     state.playing = true;
     var t = ctx.currentTime;
     master.gain.cancelScheduledValues(t);
     master.gain.setValueAtTime(master.gain.value, t);
-    master.gain.linearRampToValueAtTime(volToGain(state.volume), t + 1.2);
+    master.gain.linearRampToValueAtTime(beatGainVal(), t + 1.2);
     Object.keys(state.layers).forEach(function(n){
       if (state.layers[n]) { rampLayer(n, true); }
     });
@@ -1234,6 +1532,11 @@
 
   function tick(){
     var left = state.timerDeadline - Date.now();
+    if (left <= 0 && guideActive && guideEl && !guideEl.paused && !guideEl.ended) {
+      $("#timerText").textContent = "定时已到，冥想引导结束后停止";
+      updateDock();
+      return;
+    }
     if (left <= 0) {
       clearInterval(timerId);
       timerId = null;
@@ -1243,13 +1546,20 @@
     var m = Math.floor(left / 60000);
     var s = Math.floor((left % 60000) / 1000);
     $("#timerText").textContent = "剩余 " + m + " 分 " + String(s).padStart(2, "0") + " 秒后停止";
+    updateDock();
   }
 
   function syncPlayUI(){
     var on = state.playing;
-    $("#playMini").textContent = on ? "⏸ 暂停" : "▶ 播放";
-    $("#playMini").classList.toggle("stop", on);
-    $("#stateText").textContent = on ? "播放中 · 戴好耳机" : "已停止";
+    var pbs = document.querySelectorAll(".js-play");
+    for (var pi = 0; pi < pbs.length; pi++) { pbs[pi].classList.toggle("stop", on); pbs[pi].setAttribute("aria-label", on ? "暂停" : "播放"); }
+    document.documentElement.classList.toggle("playing", on);
+    $("#player").classList.toggle("live", on);
+    $("#stateText").textContent = on ? "播放中" : "已停止";
+    if ("mediaSession" in navigator) {
+      try { navigator.mediaSession.playbackState = on ? "playing" : "paused"; } catch (e) {}
+    }
+    updateDock();
   }
 
   function highlightPreset(){
@@ -1265,13 +1575,14 @@
     presets.forEach(function(p){
       var b = document.createElement("button");
       b.dataset.hz = p.hz;
-      b.style.borderLeft = "3px solid " + p.color;
+      b.style.setProperty("--pc", p.color);
       var hzEl = document.createElement("span");
       hzEl.className = "hz";
       hzEl.textContent = p.hz + " Hz";
       var nmEl = document.createElement("span");
       nmEl.className = "nm";
-      nmEl.textContent = p.band + " · " + p.name;
+      nmEl.textContent = p.name;
+      b.title = p.band + " · " + p.name;
       b.appendChild(hzEl);
       b.appendChild(nmEl);
       b.addEventListener("click", function(){
@@ -1282,6 +1593,7 @@
         if (p.vols) { setCarrierVols(p.vols); }
         applyFreq(state.playing);
         highlightPreset();
+        manualChange();
       });
       box.appendChild(b);
     });
@@ -1289,43 +1601,52 @@
 
   var cvs = $("#viz");
   var c2d = cvs.getContext("2d");
+  var COLS = ["108,92,255", "176,108,255", "42,59,255"];
+  var SCALE = 0.35;   // 低分辨率绘制再由 CSS 放大并模糊，省电且更柔
 
   function fit(){
-    var r = cvs.getBoundingClientRect();
-    var d = Math.min(window.devicePixelRatio || 1, 2);
-    cvs.width = Math.max(1, Math.round(r.width * d));
-    cvs.height = Math.max(1, Math.round(r.height * d));
+    cvs.width = Math.max(1, Math.round(window.innerWidth * SCALE));
+    cvs.height = Math.max(1, Math.round(window.innerHeight * SCALE));
+  }
+  function hexToRGB(h){
+    h = (h || "").trim();
+    var m = /^#?([0-9a-f]{6})$/i.exec(h);
+    if (!m) { return null; }
+    var n = parseInt(m[1], 16);
+    return ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255);
+  }
+  function refreshBandColor(){
+    var cs = getComputedStyle(document.documentElement);
+    var next = ["--c1", "--c2", "--c3"].map(function(v, i){ return hexToRGB(cs.getPropertyValue(v)) || COLS[i]; });
+    colorFrom = curCols.slice(); colorTo = next; colorT = 0;
+  }
+  var curCols = COLS.slice(), colorFrom = COLS.slice(), colorTo = COLS.slice(), colorT = 1;
+  function mixRGB(a, b, t){
+    var x = a.split(",").map(Number), y = b.split(",").map(Number);
+    return x.map(function(v, i){ return Math.round(v + (y[i] - v) * t); }).join(",");
   }
 
-  var inkBlobs = [], inkRipples = [], inkTimer = 0, lastFrame = 0;
-
-  function initInk(){
-    inkBlobs = [];
-    for (var i = 0; i < 3; i++) {
-      inkBlobs.push({
-        x: 0.25 + 0.5 * Math.random(),
-        y: 0.3 + 0.4 * Math.random(),
-        vx: (Math.random() - 0.5) * 0.0035,
-        vy: (Math.random() - 0.5) * 0.0035,
-        r: 0.05 + 0.04 * Math.random(),
-        ph: Math.random() * Math.PI * 2
-      });
-    }
-    inkRipples = [];
-    inkTimer = 0;
-  }
-  initInk();
+  // 画面节奏刻意放慢（≤ 0.7 Hz），避免高频闪烁
+  var BLOBS = [
+    { x: .22, y: .18, r: .55, c: 0, sx: .07, sy: .05, p: 0 },
+    { x: .80, y: .22, r: .50, c: 1, sx: .06, sy: .07, p: 1.7 },
+    { x: .55, y: .62, r: .60, c: 2, sx: .08, sy: .04, p: 3.1 },
+    { x: .12, y: .80, r: .42, c: 1, sx: .05, sy: .06, p: 4.4 },
+    { x: .90, y: .78, r: .40, c: 0, sx: .06, sy: .05, p: 5.2 }
+  ];
+  var vizPhase = 0, drift = 0, lastFrame = 0, ripples = [], rippleClock = 0;
 
   function draw(){
-    requestAnimationFrame(draw);
     var w = cvs.width, h = cvs.height;
     if (!w || !h) { return; }
     var now = performance.now() / 1000;
-    var dt = lastFrame ? Math.min(0.05, now - lastFrame) : 0.016;
+    var dt = lastFrame ? Math.min(0.1, now - lastFrame) : 0.016;
     lastFrame = now;
-    var t = now;
+    if (colorT < 1) {
+      colorT = Math.min(1, colorT + dt / 1.2);
+      for (var ci = 0; ci < 3; ci++) { curCols[ci] = mixRGB(colorFrom[ci], colorTo[ci], colorT); }
+    }
     var active = state.playing;
-    var p = PALETTE[theme] || PALETTE.dark;
     var energy = 0;
     if (analyser && freqData && musicActive) {
       analyser.getByteFrequencyData(freqData);
@@ -1333,99 +1654,274 @@
       for (var fi = 0; fi < freqData.length; fi++) { sum += freqData[fi]; }
       energy = sum / freqData.length / 255;
     }
-    var speedFactor = active ? (0.55 + Math.min(state.beat, 40) / 30) : 0.12;
-    c2d.clearRect(0, 0, w, h);
-    var minDim = Math.min(w, h);
-
-    var bg = c2d.createRadialGradient(w * 0.5, h * 0.5, minDim * 0.05, w * 0.5, h * 0.5, minDim * 0.78);
-    bg.addColorStop(0, "rgba(" + p.arc + "," + (active ? 0.035 : 0.018) + ")");
-    bg.addColorStop(1, "rgba(" + p.arc + ",0)");
-    c2d.fillStyle = bg;
+    var visRate = active ? (0.1 + Math.min(state.beat, 40) / 40 * 0.55) : 0.05;
+    vizPhase += dt * visRate * Math.PI * 2;
+    drift += dt * (active ? 0.22 : 0.08);
+    var m = Math.max(w, h);
+    c2d.globalCompositeOperation = "source-over";
+    c2d.fillStyle = "#07070d";
     c2d.fillRect(0, 0, w, h);
-
-    for (var i = 0; i < inkBlobs.length; i++) {
-      var b = inkBlobs[i];
-      b.x += b.vx * speedFactor * dt * 36;
-      b.y += b.vy * speedFactor * dt * 36;
-      if (b.x < 0.10) { b.x = 0.10; b.vx = Math.abs(b.vx); }
-      if (b.x > 0.90) { b.x = 0.90; b.vx = -Math.abs(b.vx); }
-      if (b.y < 0.20) { b.y = 0.20; b.vy = Math.abs(b.vy); }
-      if (b.y > 0.80) { b.y = 0.80; b.vy = -Math.abs(b.vy); }
+    c2d.globalCompositeOperation = "lighter";
+    var base = active ? 0.42 : 0.26;
+    for (var i = 0; i < BLOBS.length; i++) {
+      var b = BLOBS[i];
+      var bx = (b.x + Math.sin(drift * b.sx * 6 + b.p) * 0.08) * w;
+      var by = (b.y + Math.cos(drift * b.sy * 6 + b.p) * 0.07) * h;
+      var pulse = 0.85 + 0.15 * Math.sin(vizPhase + b.p);
+      var r = b.r * m * (0.9 + 0.1 * pulse + 0.06 * energy);
+      var g = c2d.createRadialGradient(bx, by, 0, bx, by, r);
+      var a = base * pulse * (i > 2 ? 0.7 : 1);
+      g.addColorStop(0, "rgba(" + curCols[b.c] + "," + a + ")");
+      g.addColorStop(0.5, "rgba(" + curCols[b.c] + "," + (a * 0.35) + ")");
+      g.addColorStop(1, "rgba(" + curCols[b.c] + ",0)");
+      c2d.fillStyle = g;
+      c2d.fillRect(0, 0, w, h);
     }
-
-    inkTimer += dt;
-    if (active && inkTimer > 0.32) {
-      inkTimer = 0;
-      var src = inkBlobs[Math.floor(Math.random() * inkBlobs.length)];
-      inkRipples.push({
-        x: src.x, y: src.y, r: 0.012,
-        max: 0.32 + Math.random() * 0.25,
-        life: 1,
-        wob: Math.random() * 6
-      });
+    // 从播放键向外扩散的光环
+    var pr = $("#player").getBoundingClientRect();
+    var cx = (pr.left + pr.width / 2) * SCALE, cy = (pr.top + pr.height / 2) * SCALE;
+    if (active) {
+      rippleClock += dt;
+      if (rippleClock > 1 / visRate) { rippleClock = 0; ripples.push({ r: pr.width * SCALE * 0.5, life: 1 }); }
     }
-
-    for (var ri = inkRipples.length - 1; ri >= 0; ri--) {
-      var rp = inkRipples[ri];
-      rp.r += (0.16 + 0.10 * Math.min(state.beat, 30) / 30) * dt * (0.7 + energy);
-      rp.life -= dt * 0.5;
-      if (rp.life <= 0 || rp.r > rp.max) { inkRipples.splice(ri, 1); }
-    }
-
-    for (var rj = 0; rj < inkRipples.length; rj++) {
-      var r2 = inkRipples[rj];
-      var cx2 = r2.x * w, cy2 = r2.y * h;
-      var baseR = r2.r * minDim * 2.0;
-      var alpha = r2.life * (active ? 0.15 : 0.05) * (0.7 + 0.5 * energy);
-      for (var k = 0; k < 2; k++) {
-        var rr = baseR * (0.85 + k * 0.12);
-        c2d.beginPath();
-        var steps = 72;
-        for (var a = 0; a <= steps; a++) {
-          var ang = a / steps * Math.PI * 2;
-          var wob = Math.sin(ang * 5 + r2.wob + r2.life * 4) * (2.0 + 6.0 * (1 - r2.life))
-                  + Math.sin(ang * 3 - r2.wob * 1.7 + r2.life * 2) * (1.2 + 3.0 * (1 - r2.life));
-          var px = cx2 + Math.cos(ang) * (rr + wob);
-          var py = cy2 + Math.sin(ang) * (rr + wob);
-          if (a === 0) { c2d.moveTo(px, py); } else { c2d.lineTo(px, py); }
-        }
-        c2d.strokeStyle = "rgba(" + (k === 1 ? p.arc2 : p.arc) + "," + (alpha * (1 - k * 0.28)) + ")";
-        c2d.lineWidth = (k === 0 ? 1.6 : 1);
-        c2d.stroke();
-      }
-    }
-
-    if (active) for (var bi = 0; bi < inkBlobs.length; bi++) {
-      var bb = inkBlobs[bi];
-      var bx = bb.x * w, by = bb.y * h;
-      var pulse2 = 0.5 + 0.5 * Math.sin(2 * Math.PI * state.beat * t + bb.ph);
-      var rr2 = minDim * (bb.r * (0.8 + 0.25 * pulse2) + (active ? 0.02 * energy : 0));
-      var g2 = c2d.createRadialGradient(bx, by, 0, bx, by, rr2 * 2.3);
-      g2.addColorStop(0, "rgba(" + p.arc + "," + (active ? 0.14 : 0.02) + ")");
-      g2.addColorStop(0.55, "rgba(" + p.arc + "," + (active ? 0.05 : 0.015) + ")");
-      g2.addColorStop(1, "rgba(" + p.arc + ",0)");
-      c2d.fillStyle = g2;
+    for (var j = ripples.length - 1; j >= 0; j--) {
+      var rp = ripples[j];
+      rp.r += dt * m * 0.05;
+      rp.life -= dt * 0.14;
+      if (rp.life <= 0) { ripples.splice(j, 1); continue; }
       c2d.beginPath();
-      c2d.arc(bx, by, rr2 * 2.3, 0, Math.PI * 2);
-      c2d.fill();
-      c2d.beginPath();
-      c2d.arc(bx, by, 2.2, 0, Math.PI * 2);
-      c2d.fillStyle = active ? p.dot : p.dotIdle;
-      c2d.fill();
+      c2d.arc(cx, cy, rp.r, 0, Math.PI * 2);
+      c2d.strokeStyle = "rgba(" + curCols[j % 2] + "," + (rp.life * 0.5) + ")";
+      c2d.lineWidth = 3;
+      c2d.stroke();
     }
+    var core = c2d.createRadialGradient(cx, cy, 0, cx, cy, pr.width * SCALE * (1.6 + 0.25 * Math.sin(vizPhase)));
+    core.addColorStop(0, "rgba(" + curCols[0] + "," + (active ? 0.5 : 0.3) + ")");
+    core.addColorStop(1, "rgba(" + curCols[0] + ",0)");
+    c2d.fillStyle = core;
+    c2d.fillRect(0, 0, w, h);
+    c2d.globalCompositeOperation = "source-over";
+  }
+
+  function loop(){
+    if (!document.hidden) { draw(); }
+    if (state.playing || colorT < 1) { requestAnimationFrame(loop); }
+    else { setTimeout(function(){ requestAnimationFrame(loop); }, 70); }
+  }
+
+  // ---------- 频段 / 播放条 / 提示 ----------
+  var BANDS = {
+    delta: { label: "Delta", feel: "深睡" }, theta: { label: "Theta", feel: "冥想" },
+    alpha: { label: "Alpha", feel: "放松" }, beta: { label: "Beta", feel: "专注" }, gamma: { label: "Gamma", feel: "警觉" }
+  };
+  function bandOf(hz){
+    var k = hz < 4 ? "delta" : hz < 8 ? "theta" : hz < 13 ? "alpha" : hz < 30 ? "beta" : "gamma";
+    return { key: k, label: BANDS[k].label, feel: BANDS[k].feel };
+  }
+  function updateBand(){
+    var bd = bandOf(state.beat);
+    if (document.documentElement.getAttribute("data-band") !== bd.key) {
+      document.documentElement.setAttribute("data-band", bd.key);
+      refreshBandColor();
+    }
+    $("#bandName").textContent = bd.label + " · " + bd.feel;
+  }
+  var lastMetaTitle = "";
+  function updateDock(){
+    var bd = bandOf(state.beat);
+    var title;
+    if (breath.active) { title = BREATHS[breath.key].name; }
+    else if (guideActive && state.guide) { title = guideLabel(state.guide); }
+    else { title = state.modeName || "自定义"; }
+    var sub = state.beat.toFixed(1) + " Hz · " + bd.label;
+    if (state.playing && state.timerMin && timerId) {
+      var left = Math.max(0, state.timerDeadline - Date.now());
+      sub += " · 剩 " + Math.floor(left / 60000) + ":" + String(Math.floor(left % 60000 / 1000)).padStart(2, "0");
+    } else if (!state.playing && state.timerMin) {
+      sub += " · 定时 " + state.timerMin + " 分钟";
+    }
+    $("#dockTitle").textContent = title;
+    $("#dockSub").textContent = sub;
+    $("#heroTitle").textContent = title;
+    var desc = "";
+    if (breath.active) { desc = "跟着光圈呼吸：" + BREATHS[breath.key].desc + "。"; }
+    else if (state.modeName) {
+      for (var mi = 0; mi < BUILTIN_MODES.length; mi++) { if (BUILTIN_MODES[mi].name === state.modeName) { desc = BUILTIN_MODES[mi].desc || ""; } }
+    } else { desc = "自定义组合 · " + state.beat.toFixed(1) + " Hz " + bd.label + "，下方调音台可以继续微调。"; }
+    $("#heroDesc").textContent = desc;
+    var tl = "不限", frac = 1;
+    if (state.timerMin) {
+      if (state.playing && timerId) {
+        var lf = Math.max(0, state.timerDeadline - Date.now());
+        tl = Math.floor(lf / 60000) + ":" + String(Math.floor(lf % 60000 / 1000)).padStart(2, "0");
+        frac = lf / (state.timerMin * 60000);
+      } else { tl = state.timerMin + " 分"; }
+    }
+    $("#heroTimer").textContent = tl;
+    $("#ringProg").style.strokeDashoffset = String(358.1 * (1 - Math.max(0, Math.min(1, frac))));
+    if ("mediaSession" in navigator && window.MediaMetadata && title !== lastMetaTitle) {
+      lastMetaTitle = title;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: title, artist: "脑波调频 · " + state.beat.toFixed(1) + " Hz",
+          artwork: [{ src: "./icon-512.png", sizes: "512x512", type: "image/png" }]
+        });
+      } catch (e) {}
+    }
+  }
+  function manualChange(){
+    state.modeName = null;
+    syncModeChips(null);
+    updateBand();
+    updateDock();
+    refreshRanges();
+  }
+  function paintRange(el){
+    var mn = parseFloat(el.min) || 0, mx = parseFloat(el.max) || 100;
+    var pct = (parseFloat(el.value) - mn) / (mx - mn) * 100;
+    el.style.setProperty("--p", pct + "%");
+  }
+  function refreshRanges(){
+    var rs = document.querySelectorAll('input[type=range]');
+    for (var i = 0; i < rs.length; i++) { paintRange(rs[i]); }
+  }
+  document.addEventListener("input", function(e){
+    if (e.target && e.target.type === "range") { paintRange(e.target); }
+  });
+  var toastTimer = null;
+  function toast(msg, ms){
+    var t = $("#toast");
+    t.textContent = msg;
+    t.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove("on"); }, ms || 2600);
+  }
+  function headphoneHint(){
+    var seen = null;
+    try { seen = localStorage.getItem("binaural-hp-hint"); } catch (e) {}
+    if (seen) { return; }
+    toast("请戴上耳机：双耳节拍要左右耳分开听，外放听不出来", 4200);
+    try { localStorage.setItem("binaural-hp-hint", "1"); } catch (e) {}
+  }
+
+  // 开关类按钮同步 aria-pressed，读屏可用
+  (function(){
+    var sel = ".sw, .chips button, .modes button, .presets button, .cats button";
+    function syncAria(el){
+      if (el.matches && el.matches(".cats button")) { el.setAttribute("aria-selected", el.classList.contains("on") ? "true" : "false"); return; }
+      if (el.matches && el.matches(sel) && !el.dataset.min && el.id !== "musicBtn") { el.setAttribute("aria-pressed", el.classList.contains("on") ? "true" : "false"); }
+    }
+    var all = document.querySelectorAll(sel);
+    for (var i = 0; i < all.length; i++) { syncAria(all[i]); }
+    if (window.MutationObserver) {
+      new MutationObserver(function(list){
+        for (var j = 0; j < list.length; j++) { syncAria(list[j].target); }
+      }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    }
+  })();
+
+  // 定时弹层
+  function setTimerPop(open){
+    $("#timerPop").classList.toggle("on", open);
+    $("#timerBtn").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  $("#timerBtn").addEventListener("click", function(e){ e.stopPropagation(); setTimerPop(!$("#timerPop").classList.contains("on")); });
+  $("#timerPop").addEventListener("click", function(e){
+    e.stopPropagation();
+    var b = e.target.closest("#timers button");
+    if (b && b.dataset.min !== "-1") { setTimeout(function(){ setTimerPop(false); }, 160); }
+  });
+  $("#customOk").addEventListener("click", function(){ if (!$("#customTimer").classList.contains("on")) { setTimerPop(false); } });
+  document.addEventListener("click", function(){ setTimerPop(false); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") { setTimerPop(false); } });
+
+  // 原理图：画两条正弦和合成后的包络
+  (function(){
+    function wave(f, y0, amp, x0, x1){
+      var d = "";
+      for (var x = x0; x <= x1; x += 1) { var t = (x - x0) / (x1 - x0); d += (x === x0 ? "M" : "L") + x + " " + (y0 + Math.sin(t * Math.PI * 2 * f) * amp).toFixed(2) + " "; }
+      return d;
+    }
+    $("#wL").setAttribute("d", wave(25, 36, 7, 76, 220));
+    $("#wR").setAttribute("d", wave(26, 76, 7, 76, 220));
+    var d = "";
+    for (var x = 258; x <= 360; x++) {
+      var t = (x - 258) / 102;
+      var env = Math.abs(Math.cos(t * Math.PI * 2));
+      d += (x === 258 ? "M" : "L") + x + " " + (48 + Math.sin(t * Math.PI * 2 * 14) * 16 * env).toFixed(2) + " ";
+    }
+    $("#wB").setAttribute("d", d);
+  })();
+  (function(){
+    var lastFocus = null;
+    function open(){
+      lastFocus = document.activeElement;
+      document.body.classList.add("drawer-on");
+      $("#drawer").setAttribute("aria-hidden", "false");
+      setTimeout(function(){ $("#drawerClose").focus(); }, 60);
+      try { localStorage.setItem("binaural-intro-seen", "1"); } catch (e) {}
+    }
+    function close(){
+      document.body.classList.remove("drawer-on");
+      $("#drawer").setAttribute("aria-hidden", "true");
+      if (lastFocus && lastFocus.focus) { lastFocus.focus(); }
+    }
+    $("#introOpen").addEventListener("click", open);
+    $("#infoBtn").addEventListener("click", open);
+    $("#drawerClose").addEventListener("click", close);
+    $("#drawerMask").addEventListener("click", close);
+    document.addEventListener("keydown", function(e){ if (e.key === "Escape" && document.body.classList.contains("drawer-on")) { close(); } });
+  })();
+
+  // 分类切换
+  function setCat(cat, scroll){
+    if (!CAT_LABEL[cat]) { return; }
+    document.documentElement.setAttribute("data-cat", cat);
+    var tbs = document.querySelectorAll(".cats button");
+    for (var i = 0; i < tbs.length; i++) { tbs[i].classList.toggle("on", tbs[i].dataset.cat === cat); }
+    var ps = document.querySelectorAll(".cat-panel");
+    for (var j = 0; j < ps.length; j++) { ps[j].classList.toggle("on", ps[j].dataset.panel === cat); }
+    refreshBandColor();
+    if (scroll) {
+      var pn = document.querySelector('.cat-panel[data-panel="' + cat + '"]');
+      var r = pn.getBoundingClientRect();
+      if (r.top > window.innerHeight * 0.8) { try { pn.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+    }
+    if (!state.playing && !breath.active) { updateDock(); }
+  }
+  $(".cats").addEventListener("click", function(e){
+    var btn = e.target.closest("button");
+    if (btn) { setCat(btn.dataset.cat, true); }
+  });
+
+  // 总音量
+  try {
+    var mv = parseInt(localStorage.getItem("binaural-master") || "", 10);
+    if (mv >= 0 && mv <= 100) { state.masterVol = mv; }
+  } catch (e) {}
+  $("#masterVol").value = String(state.masterVol);
+  $("#masterVolVal").textContent = state.masterVol + "%";
+  $("#masterVol").addEventListener("input", function(e){
+    state.masterVol = parseInt(e.target.value, 10);
+    $("#masterVolVal").textContent = state.masterVol + "%";
+    if (outBus && ctx) { outBus.gain.setTargetAtTime(masterToGain(state.masterVol), ctx.currentTime, 0.05); }
+    try { localStorage.setItem("binaural-master", String(state.masterVol)); } catch (er) {}
+  });
+
+  // 锁屏 / 耳机线控
+  if ("mediaSession" in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler("play", function(){ if (!state.playing) { startPlayback(); } });
+      navigator.mediaSession.setActionHandler("pause", function(){ if (state.playing) { stopPlayback(); } });
+      navigator.mediaSession.setActionHandler("stop", function(){ if (state.playing) { stopPlayback(); } });
+    } catch (e) {}
   }
 
   buildPresets();
   fit();
   window.addEventListener("resize", fit);
-  requestAnimationFrame(draw);
-  var savedTheme = "light";
-  try { savedTheme = localStorage.getItem("binaural-theme-v2") || "light"; } catch(e) {}
-  applyTheme(savedTheme);
-  $("#themeBtn").addEventListener("click", function(){
-    applyTheme(theme === "light" ? "dark" : "light");
-  });
-
+  refreshBandColor();
+  requestAnimationFrame(loop);
   highlightPreset();
   buildCarriers();
   renderCfgs();
@@ -1452,12 +1948,13 @@
     $("#beatBig").textContent = state.beat.toFixed(1);
     if (state.playing) { applyFreq(true); }
     highlightPreset();
+    manualChange();
   });
 
   $("#carrier").addEventListener("input", function(e){
     state.carrier = parseInt(e.target.value, 10);
     $("#carrierVal").textContent = state.carrier + " Hz";
-    if (state.playing) { applyFreq(true); }
+    applyFreq(state.playing);
   });
 
   function setVolume(v){
@@ -1465,7 +1962,7 @@
     $("#volume").value = state.volume;
     $("#volVal").textContent = state.volume + "%";
     if (state.playing && ctx) {
-      master.gain.setTargetAtTime(volToGain(state.volume), ctx.currentTime, 0.08);
+      master.gain.setTargetAtTime(beatGainVal(), ctx.currentTime, 0.08);
     }
   }
 
@@ -1499,7 +1996,9 @@
     if (!btn) { return; }
     var k = btn.dataset.music;
     if (!k) { return; }
-    if (state.music === k) { stopMusic(); } else { playMusic(k); }
+    if (state.music === k && (musicLooper || musicStream || !state.playing)) { stopMusic(); return; }
+    if (!state.musicOn) { state.musicOn = true; $("#musicSwitch").classList.add("on"); }
+    playMusic(k);
   });
 
   function setBgOn(on){
@@ -1520,9 +2019,10 @@
     if (!on) {
       if (musicBus) { musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.1); }
     } else {
+      if (state.music && state.music !== "local" && !musicBuffer && state.playing) { playMusic(state.music); return; }
       if (!musicBus || !musicBuffer) { return; }
       if (!musicLooper) { startMusicLooper(); }
-      musicBus.gain.setTargetAtTime(state.musicVol / 100, ctx.currentTime, 0.1);
+      musicBus.gain.setTargetAtTime(state.musicVol / 100 * musicNorm(), ctx.currentTime, 0.1);
     }
   }
 
@@ -1544,7 +2044,7 @@
     ensureAudio();
     if (!ensureMusicChain()) { return; }
     var nm = f.name.length > 20 ? f.name.slice(0, 20) + "…" : f.name;
-    $("#musicName").textContent = nm;
+    $("#musicName").textContent = "本机：" + nm;
     var reader = new FileReader();
     var seq = ++musicSeq;
     reader.onload = function(){
@@ -1558,7 +2058,7 @@
         startMusicLooper();
         highlightMusic();
       }, function(){
-        alert("这个音频文件解码失败，换一个 mp3/wav 试试。");
+        toast("这个音频文件解码失败，换一个 mp3 / wav 试试");
       });
     };
     reader.readAsArrayBuffer(f);
@@ -1567,7 +2067,7 @@
   $("#musicVol").addEventListener("input", function(e){
     state.musicVol = parseInt(e.target.value, 10);
     $("#musicVolVal").textContent = state.musicVol + "%";
-    if (musicBus && ctx && state.musicOn) { musicBus.gain.setTargetAtTime(state.musicVol / 100, ctx.currentTime, 0.05); }
+    if (musicBus && ctx && state.musicOn) { musicBus.gain.setTargetAtTime(state.musicVol / 100 * musicNorm(), ctx.currentTime, 0.05); }
   });
 
   $("#guideChips").addEventListener("click", function(e){
@@ -1578,15 +2078,9 @@
     if (!state.guideOn) { setGuideOn(true); }
     var mode = null;
     for (var i = 0; i < BUILTIN_MODES.length; i++) { if (BUILTIN_MODES[i].guide === k) { mode = BUILTIN_MODES[i]; break; } }
-    if (breath.active) {
-      state.guide = k;
-      breath.onDone = function(){ if (!state.playing) { startPlayback(); } else { playGuide(k); } };
-      if (mode) { applyCfg(mode, { noGuide: true }); syncModeChips(mode.name); }
-      return;
-    }
-    if (mode) { applyCfg(mode); syncModeChips(mode.name); }
+    if (mode) { playMode(mode); return; }
     if (!state.playing) { startPlayback(); }
-    if (!mode) { playGuide(k); }
+    playGuide(k);
   });
 
   function setGuideOn(on){
@@ -1604,7 +2098,7 @@
   $("#guideVol").addEventListener("input", function(e){
     state.guideVol = parseInt(e.target.value, 10);
     $("#guideVolVal").textContent = state.guideVol + "%";
-    if (guideBus && ctx) { guideBus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 : 0, ctx.currentTime, 0.05); }
+    if (guideBus && ctx) { guideBus.gain.setTargetAtTime(state.guideOn ? state.guideVol / 100 * normOf(state.guide) : 0, ctx.currentTime, 0.05); }
   });
 
   $("#breathChips").addEventListener("click", function(e){
@@ -1612,7 +2106,7 @@
     if (!btn) { return; }
     state.breathKey = btn.dataset.breath;
     syncBreathChips();
-    startBreath(state.breathKey, state.breathMin, null);
+    if (breath.active) { startBreath(state.breathKey, state.breathMin, breath.onDone); }
   });
 
   $("#breathTimes").addEventListener("click", function(e){
@@ -1632,6 +2126,7 @@
   $("#breathVol").addEventListener("input", function(e){
     state.breathVol = parseInt(e.target.value, 10);
     $("#breathVolVal").textContent = state.breathVol + "%";
+    if (breathBus && ctx) { breathBus.gain.setTargetAtTime(Math.pow(state.breathVol / 100, 1.3) * 1.4, ctx.currentTime, 0.05); }
   });
 
   $("#breathVoiceSwitch").addEventListener("click", function(){
@@ -1640,13 +2135,21 @@
   });
 
   $("#breathStop").addEventListener("click", function(){ stopBreath(); });
+  $("#beatSwitch").addEventListener("click", function(){
+    state.beatOn = !state.beatOn;
+    this.classList.toggle("on", state.beatOn);
+    this.closest(".card").classList.toggle("beat-off", !state.beatOn);
+    if (state.playing && ctx) { master.gain.setTargetAtTime(beatGainVal(), ctx.currentTime, 0.15); }
+    toast(state.beatOn ? "双耳节拍已开启" : "双耳节拍已关闭，只播放背景声与音乐", 1800);
+  });
+  $("#breathStart").addEventListener("click", function(){ startBreath(state.breathKey, state.breathMin, null); });
 
   function syncTimerButtons(){
     var btns = document.querySelectorAll("#timers button");
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i], v = parseInt(b.dataset.min, 10);
       if (v < 0) {
-        var custom = state.timerMin > 0 && state.timerMin !== 15 && state.timerMin !== 30;
+        var custom = [0, 15, 30, 45, 60, 90].indexOf(state.timerMin) < 0;
         b.textContent = custom ? (state.timerMin + " 分钟") : "自定义";
         b.classList.toggle("on", custom);
       } else {
@@ -1659,22 +2162,44 @@
     if (!btn) { return; }
     var v = parseInt(btn.dataset.min, 10);
     if (v < 0) {
-      var cur = state.timerMin > 0 ? state.timerMin : 30;
-      var raw = window.prompt("定时多少分钟后自动停止？（1–300 分钟）", String(cur));
-      if (raw === null) { return; }
-      var n = parseInt(raw, 10);
-      if (!(n >= 1 && n <= 300)) { alert("请输入 1 到 300 之间的整数分钟数。"); return; }
-      state.timerMin = n;
-    } else {
-      state.timerMin = v;
+      var box = $("#customTimer");
+      var open = !box.classList.contains("on");
+      box.classList.toggle("on", open);
+      if (open) {
+        $("#customMin").value = String(state.timerMin > 0 ? state.timerMin : 45);
+        $("#customMin").focus();
+      }
+      return;
     }
+    $("#customTimer").classList.remove("on");
+    state.timerMin = v;
     syncTimerButtons();
     if (state.playing) { startTimer(); }
+    updateDock();
   });
+  function applyCustomTimer(){
+    var n = parseInt($("#customMin").value, 10);
+    if (!(n >= 1 && n <= 300)) { toast("请输入 1 到 300 之间的分钟数"); return; }
+    state.timerMin = n;
+    $("#customTimer").classList.remove("on");
+    syncTimerButtons();
+    if (state.playing) { startTimer(); }
+    updateDock();
+  }
+  $("#customOk").addEventListener("click", applyCustomTimer);
+  $("#customMin").addEventListener("keydown", function(e){ if (e.key === "Enter") { applyCustomTimer(); } });
 
-  $("#playMini").addEventListener("click", function(){
-    if (state.playing) { stopPlayback(); } else { startPlayback(); }
+  Array.prototype.forEach.call(document.querySelectorAll(".js-play"), function(btn){
+    btn.addEventListener("click", function(){
+      if (state.playing) { stopPlayback(); } else { startPlayback(); }
+    });
   });
+  // 主视觉的播放键在视野里时，收起底部播放条
+  if (window.IntersectionObserver) {
+    new IntersectionObserver(function(es){
+      $("#dock").classList.toggle("away", es[0].isIntersecting);
+    }, { threshold: 0.35 }).observe($("#player"));
+  }
 
   var CFG_KEY = "binaural-cfgs";
   function getCfgs(){
@@ -1723,12 +2248,12 @@
     state.bgVol = c.bgVol;
     $("#bgVol").value = String(c.bgVol);
     $("#bgVolVal").textContent = c.bgVol + "%";
-    if (bgMaster && ctx) { bgMaster.gain.setTargetAtTime(c.bgVol / 100, ctx.currentTime, 0.08); }
+    if (bgMaster && ctx) { bgMaster.gain.setTargetAtTime(state.bgOn ? c.bgVol / 100 : 0, ctx.currentTime, 0.08); }
     updateNatureVolume();
     state.musicVol = c.musicVol;
     $("#musicVol").value = String(c.musicVol);
     $("#musicVolVal").textContent = c.musicVol + "%";
-    if (musicBus && ctx) { musicBus.gain.setTargetAtTime(c.musicVol / 100, ctx.currentTime, 0.05); }
+    if (musicBus && ctx) { musicBus.gain.setTargetAtTime(state.musicOn ? c.musicVol / 100 * musicNorm() : 0, ctx.currentTime, 0.05); }
     if (c.carrierVols && c.carrierVols.length === 10) {
       state.carrierVols = c.carrierVols.slice();
       for (var ci = 0; ci < 10; ci++) {
@@ -1738,7 +2263,7 @@
           if (el.nextSibling) { el.nextSibling.textContent = state.carrierVols[ci] + "%"; }
         }
         if (carrierGains[ci] && ctx) {
-          carrierGains[ci].gain.setTargetAtTime(state.carrierVols[ci] / 100 * 0.22, ctx.currentTime, 0.05);
+          carrierGains[ci].gain.setTargetAtTime(layerGainVal(ci), ctx.currentTime, 0.05);
         }
       }
     }
@@ -1754,7 +2279,9 @@
         if (state.nature[k]) { playNature(k, true); } else { playNature(k, false); }
       });
     }
-    if (c.music) { playMusic(c.music); } else { stopMusic(); }
+    if (c.music && state.playing && state.musicOn) { playMusic(c.music); }
+    else if (c.music) { if (musicLooper || musicStream) { stopMusic(); } state.music = c.music; highlightMusic(); }
+    else { stopMusic(); }
     state.guide = c.guide || null;
     if (typeof c.guideVol === "number") { state.guideVol = c.guideVol; }
     $("#guideVol").value = String(state.guideVol);
@@ -1769,67 +2296,62 @@
     }
     highlightPreset();
     syncModeChips(c.name);
+    state.modeName = c.name || null;
+    if (c.cat) { setCat(c.cat, false); }
+    refreshRanges();
+    updateBand();
+    updateDock();
   }
 
 
   function pickMode(m){
-    var defer = !!m.guide && (state.breathBefore || breath.active);
-    if (!defer) {
-      applyCfg(m);
-      syncModeChips(m.name);
-      return;
-    }
-    applyCfg(m, { noGuide: true });
+    var withBreath = state.breathBefore && !breath.active;
+    var holdGuide = !!m.guide && (withBreath || breath.active);
+    applyCfg(m, holdGuide ? { noGuide: true } : null);
     syncModeChips(m.name);
-    var start = function(){
-      if (!state.playing) { startPlayback(); } else { playGuide(m.guide); }
-    };
-    if (breath.active) {
-      breath.onDone = start;
-      syncGuideUI();
-    } else {
-      startBreath(state.breathKey, state.breathMin, start);
+    if (holdGuide) {
+      var after = function(){
+        if (!state.playing) { startPlayback(); }
+        else if (state.guide === m.guide) { playGuide(m.guide); }
+      };
+      if (breath.active) { breath.onDone = after; syncGuideUI(); }
+      else { startBreath(state.breathKey, state.breathMin, after); }
+    } else if (withBreath) {
+      startBreath(state.breathKey, state.breathMin, null);
     }
   }
 
   function renderModes(){
-    var box = $("#modeChips");
-    function addBtn(m){
-      var b = document.createElement("button");
-      b.textContent = m.name;
-      b.dataset.mode = m.name;
-      b.addEventListener("click", function(){ pickMode(m); });
-      box.appendChild(b);
-    }
-    var normal = [], guided = [];
-    BUILTIN_MODES.forEach(function(m){ (m.guide ? guided : normal).push(m); });
-    normal.forEach(addBtn);
-    if (guided.length) {
-      var lab = document.createElement("div");
-      lab.className = "mode-group";
-      lab.textContent = "冥想引导";
-      box.appendChild(lab);
-      guided.forEach(addBtn);
-    }
-    var lab2 = document.createElement("div");
-    lab2.className = "mode-group";
-    lab2.textContent = "呼吸法";
-    box.appendChild(lab2);
-    Object.keys(BREATHS).forEach(function(k){
-      var b = document.createElement("button");
-      b.innerHTML = '<span class="bm">' + BREATHS[k].name + '</span><span class="bf">' + BREATHS[k].desc + '</span>';
-      b.dataset.breath = k;
-      b.addEventListener("click", function(){
-        state.breathKey = k;
-        syncBreathChips();
-        startBreath(k, state.breathMin, null);
+    BUILTIN_MODES.forEach(function(m){
+      var lists = [];
+      if (!m.guide) { lists.push(m.cat); }
+      if (m.also) { lists.push(m.also); }
+      lists.forEach(function(cat){
+        var box = document.querySelector('.modes[data-list="' + cat + '"]');
+        if (!box) { return; }
+        var b = document.createElement("button");
+        var bd = bandOf(m.beat);
+        b.innerHTML = '<span class="mn"></span><span class="md"></span><span class="mh"><i style="--mc:var(--' + bd.key + ')"></i>' +
+          m.beat + ' Hz · ' + bd.label + (m.guide ? ' · 人声' : '') + '<span class="eq"><s></s><s></s><s></s></span></span>';
+        b.querySelector(".mn").textContent = m.name;
+        b.querySelector(".md").textContent = m.desc || "";
+        b.dataset.mode = m.name;
+        b.addEventListener("click", function(){ playMode(m); });
+        box.appendChild(b);
       });
-      box.appendChild(b);
     });
   }
+  function playMode(m){
+    pickMode(m);
+    if (!state.playing) { startPlayback(); }
+  }
   function syncModeChips(name){
-    var btns = document.querySelectorAll("#modeChips button");
+    var btns = document.querySelectorAll(".modes button[data-mode]");
     for (var i = 0; i < btns.length; i++) { btns[i].classList.toggle("on", btns[i].dataset.mode === name); }
+    var gb = document.querySelectorAll("#guideChips button");
+    var mode = null;
+    for (var j = 0; j < BUILTIN_MODES.length; j++) { if (BUILTIN_MODES[j].name === name) { mode = BUILTIN_MODES[j]; } }
+    for (var k = 0; k < gb.length; k++) { gb[k].classList.toggle("on", !!mode && mode.guide === gb[k].dataset.guide); }
   }
 
   function renderCfgs(){
@@ -1877,6 +2399,11 @@
     if (!defaultMode && BUILTIN_MODES.length) { defaultMode = BUILTIN_MODES[0]; }
     if (defaultMode) { applyCfg(defaultMode); }
   } catch (e) {}
+  syncTimerButtons();
+  updateBand();
+  refreshRanges();
+  updateDock();
+  colorT = 1; curCols = colorTo.slice();
 
   var deferredPrompt = null;
   window.addEventListener("beforeinstallprompt", function(e){
