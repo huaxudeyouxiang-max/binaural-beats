@@ -1,7 +1,7 @@
 {
-  "name": "脑波调频音乐",
-  "short_name": "脑波调频",
-  "description": "中文脑波调频音乐（双耳节拍发生器）",
+  "name": "脑波静频白噪音",
+  "short_name": "脑波静频",
+  "description": "脑波静频白噪音：双耳节拍 + 白噪音，助眠、专注、冥想",
   "start_url": "./binaural-beats.html",
   "scope": "./",
   "display": "standalone",

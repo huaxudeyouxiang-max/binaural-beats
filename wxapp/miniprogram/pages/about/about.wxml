@@ -1,0 +1,40 @@
+<view class="wrap">
+  <view class="card">
+    <view class="h4">原理 <text class="en">BINAURAL BEATS</text></view>
+    <view class="demo">
+      <view class="ear"><text class="ear-l">左耳</text><text class="ear-f">200 Hz</text></view>
+      <text class="plus">+</text>
+      <view class="ear"><text class="ear-l">右耳</text><text class="ear-f">208 Hz</text></view>
+      <text class="plus">=</text>
+      <view class="ear hl"><text class="ear-l">大脑感知</text><text class="ear-f">8 Hz</text></view>
+    </view>
+    <view class="p">左右耳分别听到频率略有差别的两个纯音，大脑会把两者的差值合成为一个有节律的「拍」，这就是<text class="b">双耳节拍</text>。拍频落在某个脑波频段，可能引导大脑向对应的状态靠拢，这个过程叫<text class="b">脑波同步</text>。</view>
+  </view>
+  <view class="card">
+    <view class="h4">频段与作用</view>
+    <view class="band"><view class="bd c1"></view><text class="bn">Delta</text><text class="br">0.5–4 Hz</text><text class="bt">深睡、身体恢复</text></view>
+    <view class="band"><view class="bd c2"></view><text class="bn">Theta</text><text class="br">4–8 Hz</text><text class="bt">浅睡、冥想、放空</text></view>
+    <view class="band"><view class="bd c3"></view><text class="bn">Alpha</text><text class="br">8–13 Hz</text><text class="bt">放松而清醒</text></view>
+    <view class="band"><view class="bd c4"></view><text class="bn">Beta</text><text class="br">13–30 Hz</text><text class="bt">专注、思考、工作</text></view>
+    <view class="band"><view class="bd c5"></view><text class="bn">Gamma</text><text class="br">30 Hz 以上</text><text class="bt">高度警觉</text></view>
+  </view>
+  <view class="card">
+    <view class="h4">怎么用</view>
+    <view class="li"><text class="b">必须戴耳机</text>，外放时两只耳朵的声音混在一起，拍频就没了</view>
+    <view class="li">选一个场景直接开始，一次 20–60 分钟，音量能听清即可</view>
+    <view class="li">背景声、音乐、人声引导和呼吸练习可以自由叠加</view>
+    <view class="li">播放时屏幕保持常亮；睡前可调低屏幕亮度</view>
+    <view class="li">研究结论不一，效果因人而异，不能替代医疗；有癫痫史等情况先咨询医生</view>
+  </view>
+  <view class="card">
+    <view class="h4">声音来源</view>
+    <view class="p small">自然声：Chosic（CC0）、archive.org 上 Peter Cusack 的图书馆录音（CC BY-SA 3.0）；Freesound 上 Félix Blume 的香蕉田雨声、lurpsis 的炉火、Elenalostale 的教室环境声（均为 CC0）；「数学课」为柳重堪教授《高等数学》中央广播电视大学课堂录像的声音；Mixkit 的自习室、虫鸣与雷雨。</view>
+    <view class="p small">轻音乐：Scott Buckley《Reverie》、Matthew C. Wright《Sleeping Alone》、Alexander Nakarada《Forest Walk》，以及 Kevin MacLeod（incompetech.com）的《Clean Soul》《Wallpaper》《Backbay Lounge》《Floating Cities》，均为 CC BY 4.0。</view>
+    <view class="p small">风声、白噪音、粉红噪音、棕噪音与双耳节拍均为实时合成。</view>
+  </view>
+  <view class="card row">
+    <view class="grow"><view class="h5">离线缓存</view><view class="small faint">已缓存 {{cacheMB}} MB 声音，断网也能播放</view></view>
+    <view class="btn" bindtap="onClear">清除</view>
+  </view>
+  <view class="ver">脑波静频白噪音 · v{{version}}</view>
+</view>

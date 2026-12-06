@@ -1,0 +1,219 @@
+<view class="page cat-{{cat}} band-{{bandKey}} {{playing ? 'is-playing' : ''}}">
+  <!-- 极光背景 -->
+  <view class="sky">
+    <view class="blob b1"></view>
+    <view class="blob b2"></view>
+    <view class="blob b3"></view>
+    <view class="vignette"></view>
+  </view>
+
+  <!-- 顶栏（自定义导航，与胶囊按钮对齐） -->
+  <view class="top" style="padding-top:{{navTop}}px;height:{{navH}}px">
+    <view class="brand">
+      <view class="logo"><view class="logo-l"></view><view class="logo-r"></view></view>
+      <text class="brand-name">脑波静频</text>
+    </view>
+    <view class="pill" bindtap="goAbout" hover-class="pressed"><view class="pill-dot"></view>原理学习</view>
+  </view>
+
+  <!-- 分类 -->
+  <scroll-view class="cats" scroll-x enhanced show-scrollbar="{{false}}">
+    <view wx:for="{{cats}}" wx:key="key" class="cat {{cat === item.key ? 'on' : ''}}" data-k="{{item.key}}" bindtap="onCat">{{item.label}}</view>
+  </scroll-view>
+
+  <!-- 正在播放（紧凑） -->
+  <view class="hero">
+    <view class="eyebrow"><view class="dot"></view><text>{{bandText}}</text></view>
+    <view class="title">{{title}}</view>
+    <view class="desc">{{desc}}</view>
+    <view class="ctrl">
+      <view class="stat"><text class="num">{{beatText}}</text><text class="lab">拍频 Hz</text></view>
+      <view class="player-wrap">
+        <view class="ring" style="--deg:{{ringDeg}}deg"></view>
+        <view class="halo"></view>
+        <view class="play {{playing ? 'stop' : ''}}" bindtap="onPlayTap" hover-class="pressed">
+          <view wx:if="{{!playing}}" class="tri"></view>
+          <view wx:else class="bars"><view></view><view></view></view>
+        </view>
+      </view>
+      <view class="stat tap" bindtap="onTimerTap" hover-class="pressed"><text class="num">{{timerLabel}}</text><text class="lab">定时 ▾</text></view>
+    </view>
+    <view class="breath-entry" bindtap="onBreathEntry" hover-class="pressed">
+      <view class="be-ico"><view></view></view>
+      <text class="be-t">呼吸调节法</text>
+      <text class="be-s">{{breathEntry}}</text>
+      <text class="be-arrow">›</text>
+    </view>
+  </view>
+
+  <!-- 场景卡片 -->
+  <view class="section-title"><text class="h2">{{catLabel}}</text><text class="sub-inline">{{catSub}}</text></view>
+  <view class="modes">
+    <view wx:for="{{modes}}" wx:key="name" class="mode {{item.on ? 'on' : ''}}" data-name="{{item.name}}" bindtap="onMode" hover-class="pressed">
+      <view class="mn">{{item.name}}</view>
+      <view class="md">{{item.desc}}</view>
+      <view class="mh"><view class="mdot c-{{item.band}}"></view><text>{{item.meta}}</text>
+        <view wx:if="{{item.on && playing}}" class="eq"><view></view><view></view><view></view></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 调音台：分页签，一次只展开一块 -->
+  <view class="section-title"><text class="h2">调音台</text><text class="sub-inline">场景之外的参数都能手动调</text></view>
+  <view class="tabs">
+    <view wx:for="{{tabs}}" wx:key="key" class="tab {{tab === item.key ? 'on' : ''}}" data-k="{{item.key}}" bindtap="onTab" hover-class="pressed">
+      <text class="tab-t">{{item.label}}</text><text class="tab-s">{{item.sub}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <!-- 声音 -->
+    <block wx:if="{{tab === 'sound'}}">
+      <view wx:if="{{st.guide}}" class="row first">
+        <text class="rl">人声引导</text>
+        <view class="sw {{st.guideOn ? 'on' : ''}}" data-k="guideOn" bindtap="onSwitch"></view>
+        <slider class="rs" min="0" max="100" value="{{st.guideVol}}" data-k="guideVol" bindchanging="onSlide" bindchange="onSlide" activeColor="#b78cff" backgroundColor="rgba(255,255,255,.12)" block-size="18" />
+        <text class="rv">{{st.guideVol}}%</text>
+      </view>
+      <view class="sub {{st.guide ? '' : 'first'}}">自然声</view>
+      <view class="chips">
+        <view wx:for="{{natureList}}" wx:key="key" class="chip {{item.on ? 'on' : ''}}" data-k="{{item.key}}" bindtap="onNature">{{item.label}}</view>
+      </view>
+      <view class="sub">噪音</view>
+      <view class="chips">
+        <view wx:for="{{noiseList}}" wx:key="key" class="chip {{item.on ? 'on' : ''}}" data-k="{{item.key}}" bindtap="onNoise">{{item.label}}</view>
+      </view>
+      <view class="row">
+        <text class="rl">背景</text>
+        <view class="sw {{st.bgOn ? 'on' : ''}}" data-k="bgOn" bindtap="onSwitch"></view>
+        <slider class="rs" min="0" max="100" value="{{st.bgVol}}" data-k="bgVol" bindchanging="onSlide" bindchange="onSlide" activeColor="#7d8cff" backgroundColor="rgba(255,255,255,.12)" block-size="18" />
+        <text class="rv">{{st.bgVol}}%</text>
+      </view>
+    </block>
+
+    <!-- 音乐 -->
+    <block wx:if="{{tab === 'music'}}">
+      <view wx:for="{{musicGroups}}" wx:key="name" class="mgroup {{index === 0 ? 'first' : ''}}">
+        <text class="mg-name">{{item.name}}</text>
+        <view class="chips">
+          <view wx:for="{{item.items}}" wx:for-item="m" wx:key="key" class="chip {{m.on ? 'on' : ''}}" data-k="{{m.key}}" bindtap="onMusic">{{m.label}}</view>
+        </view>
+      </view>
+      <view class="row">
+        <text class="rl">音乐</text>
+        <view class="sw {{st.musicOn ? 'on' : ''}}" data-k="musicOn" bindtap="onSwitch"></view>
+        <slider class="rs" min="0" max="100" value="{{st.musicVol}}" data-k="musicVol" bindchanging="onSlide" bindchange="onSlide" activeColor="#7d8cff" backgroundColor="rgba(255,255,255,.12)" block-size="18" />
+        <text class="rv">{{st.musicVol}}%</text>
+      </view>
+    </block>
+
+    <!-- 脑波调频·双耳节拍 -->
+    <block wx:if="{{tab === 'beat'}}">
+      <view class="h3">脑波调频·双耳节拍<text class="h3-sub">请戴耳机</text>
+        <view class="sw h3-sw {{st.beatOn ? 'on' : ''}}" data-k="beatOn" bindtap="onSwitch"></view>
+      </view>
+      <view class="presets">
+        <view wx:for="{{presets}}" wx:key="hz" class="preset {{item.on ? 'on' : ''}}" data-hz="{{item.hz}}" bindtap="onPreset">
+          <text class="p-hz c-{{item.band}}">{{item.hz}}</text><text class="p-name">{{item.name}}</text>
+        </view>
+      </view>
+      <view class="row">
+        <text class="rl">拍频</text>
+        <slider class="rs" min="10" max="400" step="1" value="{{st.beat * 10}}" data-k="beat" data-scale="10" bindchanging="onSlide" bindchange="onSlide" activeColor="#3fe0c5" backgroundColor="rgba(255,255,255,.12)" block-size="18" />
+        <text class="rv w">{{beatText}} Hz</text>
+      </view>
+      <view class="row">
+        <text class="rl">载波</text>
+        <slider class="rs" min="100" max="400" value="{{st.carrier}}" data-k="carrier" bindchanging="onSlide" bindchange="onSlide" activeColor="#3fe0c5" backgroundColor="rgba(255,255,255,.12)" block-size="18" />
+        <text class="rv w">{{st.carrier}} Hz</text>
+      </view>
+      <view class="row">
+        <text class="rl">节拍音量</text>
+        <slider class="rs" min="0" max="100" value="{{st.volume}}" data-k="volume" bindchanging="onSlide" bindchange="onSlide" activeColor="#3fe0c5" backgroundColor="rgba(255,255,255,.12)" block-size="18" />
+        <text class="rv">{{st.volume}}%</text>
+      </view>
+      <view class="fold" bindtap="toggleLayers">载波层 · 10 组双耳音 <text class="fold-arrow">{{showLayers ? '▴' : '▾'}}</text></view>
+      <view wx:if="{{showLayers}}">
+        <view wx:for="{{layerRows}}" wx:key="i" class="row layer-row">
+          <text class="rl lr">{{item.label}}</text>
+          <slider class="rs" min="0" max="100" value="{{item.v}}" data-i="{{item.i}}" bindchanging="onLayerSlide" bindchange="onLayerSlide" activeColor="#818cf8" backgroundColor="rgba(255,255,255,.1)" block-size="14" />
+          <text class="rv">{{item.v}}%</text>
+        </view>
+        <view class="note">每组左耳一个音、右耳高一个拍频；各组按载波的谐波排开，越往后越亮。</view>
+      </view>
+    </block>
+
+    <!-- 我的配置 -->
+    <block wx:if="{{tab === 'mine'}}">
+      <view class="save-row">
+        <input class="cfg-input" placeholder="给当前配置起个名字" placeholder-class="ph" maxlength="20" value="{{cfgName}}" bindinput="onCfgInput" />
+        <view class="btn-grad small" bindtap="onCfgSave" hover-class="pressed">保存</view>
+      </view>
+      <view wx:if="{{!cfgs.length}}" class="note">调好的组合可以存下来，下次一键播放。</view>
+      <view wx:for="{{cfgs}}" wx:key="name" class="cfg">
+        <view class="cfg-main" data-i="{{index}}" bindtap="onCfgApply">
+          <text class="cfg-name">{{item.name}}</text>
+          <text class="cfg-meta">{{item.beat}} Hz · 载波 {{item.carrier}} Hz</text>
+        </view>
+        <view class="cfg-del" data-i="{{index}}" bindtap="onCfgDel">删除</view>
+      </view>
+    </block>
+  </view>
+
+  <view class="foot" bindtap="goAbout">双耳节拍原理、使用建议与声音来源 ›</view>
+  <view class="dock-space"></view>
+
+  <!-- 底部播放条 -->
+  <view class="dock">
+    <view class="dock-play {{playing ? 'stop' : ''}}" bindtap="onPlayTap" hover-class="pressed">
+      <view wx:if="{{!playing}}" class="tri s"></view>
+      <view wx:else class="bars s"><view></view><view></view></view>
+    </view>
+    <view class="dock-text">
+      <view class="dock-title">{{title}}</view>
+      <view class="dock-sub">{{dockSub}}</view>
+    </view>
+    <view class="dock-vol">
+      <text class="vol-ico">音量</text>
+      <slider class="rs" min="0" max="100" value="{{st.masterVol}}" data-k="masterVol" bindchanging="onSlide" bindchange="onSlide" activeColor="#ffffff" backgroundColor="rgba(255,255,255,.15)" block-size="14" />
+    </view>
+  </view>
+
+  <!-- 呼吸调节法设置弹层 -->
+  <view wx:if="{{sheet.show}}" class="sheet-mask" bindtap="closeSheet" catchtouchmove="noop">
+    <view class="sheet" catchtap="noop">
+      <view class="sheet-h">呼吸调节法</view>
+      <view class="sheet-sub">{{sheet.ask ? '播放前先调几分钟呼吸，更容易进入状态。' : '按节奏呼吸，把心率和思绪慢下来。'}}{{sheetNote}}</view>
+      <view class="sub first">呼吸方式</view>
+      <view class="chips">
+        <view wx:for="{{breathList}}" wx:key="key" class="chip tall {{st.breathKey === item.key ? 'on' : ''}}" data-k="{{item.key}}" bindtap="onBreathKey">
+          <text>{{item.name}}</text><text class="chip-sub">{{item.desc}}</text>
+        </view>
+      </view>
+      <view class="sub">时长</view>
+      <view class="chips">
+        <view wx:for="{{breathTimes}}" wx:key="*this" class="chip {{st.breathMin === item ? 'on' : ''}}" data-m="{{item}}" bindtap="onBreathMin">{{item}} 分钟</view>
+      </view>
+      <view class="row">
+        <text class="rl">语音提示</text>
+        <view class="sw {{st.breathVoiceOn ? 'on' : ''}}" data-k="breathVoiceOn" bindtap="onSwitch"></view>
+        <slider class="rs" min="0" max="100" value="{{st.breathVol}}" data-k="breathVol" bindchanging="onSlide" bindchange="onSlide" activeColor="#4be1ff" backgroundColor="rgba(255,255,255,.12)" block-size="18" />
+        <text class="rv">{{st.breathVol}}%</text>
+      </view>
+      <view class="sheet-btns">
+        <view class="btn-ghost" bindtap="onSheetSkip" hover-class="pressed">{{sheet.purpose === 'play' ? '不使用，直接播放' : '不使用'}}</view>
+        <view class="btn-grad" bindtap="onSheetUse" hover-class="pressed">{{sheet.purpose === 'play' ? '先呼吸，再播放' : sheet.purpose === 'now' ? '现在开始' : '开启'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 呼吸练习浮层 -->
+  <view wx:if="{{breath.on}}" class="breath-mask" catchtouchmove="noop">
+    <view class="breath-ring" style="transform:scale({{breath.scale}});transition-duration:{{breath.dur}}s">
+      <text class="b-label">{{breath.label}}</text>
+      <text class="b-sec">{{breath.sec}}</text>
+    </view>
+    <view class="b-remain">{{breath.remain}}</view>
+    <view class="b-stop" bindtap="onBreathStop">结束呼吸</view>
+  </view>
+</view>

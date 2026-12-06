@@ -1,0 +1,18 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/about/about"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTitleText": "脑波静频白噪音",
+    "navigationBarBackgroundColor": "#07070d",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#07070d",
+    "backgroundTextStyle": "light"
+  },
+  "requiredBackgroundModes": ["audio"],
+  "lazyCodeLoading": "requiredComponents",
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

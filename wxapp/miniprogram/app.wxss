@@ -1,0 +1,7 @@
+page {
+  --bg: #07070d; --ink: #f4f2ff; --muted: rgba(232,228,255,.62); --faint: rgba(232,228,255,.38);
+  --glass: rgba(255,255,255,.05); --glass-2: rgba(255,255,255,.085); --stroke: rgba(255,255,255,.09); --stroke-2: rgba(255,255,255,.16);
+  background: #07070d; color: var(--ink);
+  font-family: "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}

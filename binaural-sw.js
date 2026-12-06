@@ -1,4 +1,4 @@
-﻿const CACHE = "binaural-v16";
+﻿const CACHE = "binaural-v17";
 const AUDIO_CACHE = "binaural-audio-v4";
 const ASSETS = [
   "./binaural-beats.html", "./binaural.webmanifest",
