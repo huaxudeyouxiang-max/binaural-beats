@@ -2584,6 +2584,69 @@
     mlink.href = "./binaural.webmanifest";
     document.head.appendChild(mlink);
   }
+  // ---------- 诊断面板：地址后加 ?debug 才显示 ----------
+  if (/[?&]debug\b/.test(location.search)) {
+    var dbgBox = document.createElement("pre");
+    dbgBox.style.cssText = "position:fixed;left:6px;right:6px;top:6px;z-index:9999;max-height:60vh;overflow:auto;margin:0;padding:8px;" +
+      "background:rgba(0,0,0,.88);color:#9f9;font:11px/1.45 monospace;white-space:pre-wrap;border-radius:8px;pointer-events:auto";
+    document.body.appendChild(dbgBox);
+    var dbgEvents = [], dbgNet = [], dbgT0 = Date.now();
+    var dbgMedia = [];
+    var dbgPlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function(){
+      var el = this;
+      if (dbgMedia.indexOf(el) < 0) {
+        dbgMedia.push(el);
+        ["playing", "waiting", "stalled", "error", "ended", "canplay"].forEach(function(ev){
+          el.addEventListener(ev, function(){
+            if (String(el.src).indexOf("/audio/") < 0) { return; }
+            dbgEvents.push(((Date.now() - dbgT0) / 1000).toFixed(1) + "s " + ev + " " + String(el.currentSrc || el.src).split("/").pop() + (el.error ? " err" + el.error.code : ""));
+            if (dbgEvents.length > 14) { dbgEvents.shift(); }
+          });
+        });
+      }
+      var pr = dbgPlay.apply(this, arguments);
+      if (pr && pr.catch) { pr.catch(function(e){ dbgEvents.push("play() 被拒：" + (e && e.name)); }); }
+      return pr;
+    };
+    function dbgProbe(name, url){
+      var t = Date.now();
+      dbgNet.push(name + " …");
+      var i = dbgNet.length - 1;
+      fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "dbg=" + t, { cache: "no-store" }).then(function(r){
+        return r.arrayBuffer().then(function(b){ dbgNet[i] = name + " " + r.status + " " + Math.round(b.byteLength / 1024) + "KB " + (Date.now() - t) + "ms"; });
+      }).catch(function(e){ dbgNet[i] = name + " 失败 " + (Date.now() - t) + "ms " + (e && e.message); });
+    }
+    dbgProbe("页面", "./binaural-beats.html");
+    dbgProbe("海浪", "./audio/ocean-waves.mp3");
+    dbgProbe("引导", "./audio/guide-anxiety.mp3");
+    var dbgSW = "无";
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) { dbgSW = "已接管"; }
+    if (window.caches) { caches.keys().then(function(k){ dbgSW += " " + k.join(","); }); }
+    var rs = ["无数据", "元数据", "当前帧", "可续播", "足够"], ns = ["空", "空闲", "下载中", "无源"];
+    setInterval(function(){
+      var c = navigator.connection || {};
+      var lines = [
+        "UA " + navigator.userAgent.replace(/^Mozilla\/5\.0 /, "").slice(0, 90),
+        "在线 " + navigator.onLine + " 网络 " + (c.effectiveType || "?") + " " + (c.downlink || "?") + "Mbps  SW " + dbgSW,
+        "AudioContext " + (ctx ? ctx.state + " " + ctx.sampleRate + "Hz" : "未创建") + "  播放 " + state.playing,
+        "测速：" + dbgNet.join(" | "),
+        "解码缓存：" + Object.keys(bufferCache).map(function(k){ var b = bufferCache[k]; return k + (b && b.length ? "✓" : b ? "…" : "✗"); }).join(" "),
+        "循环中：" + Object.keys(natureLoopers).join(",") + "  边下边播：" + Object.keys(natureStream).join(","),
+        "媒体元素："
+      ];
+      dbgMedia.forEach(function(el){
+        if (String(el.src).indexOf("/audio/") < 0) { return; }
+        var buf = el.buffered.length ? el.buffered.end(el.buffered.length - 1).toFixed(0) : "0";
+        lines.push("  " + String(el.src).split("/").pop() + " " + (el.paused ? "暂停" : "播放") + " t=" + el.currentTime.toFixed(1) +
+          " 已缓冲" + buf + "s " + rs[el.readyState] + "/" + ns[el.networkState] + (el.error ? " 错误" + el.error.code : "") + " 音量" + el.volume);
+      });
+      lines.push("事件：");
+      dbgEvents.forEach(function(e){ lines.push("  " + e); });
+      dbgBox.textContent = lines.join("\n");
+    }, 1000);
+  }
+
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", function(){
