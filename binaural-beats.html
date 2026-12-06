@@ -721,9 +721,9 @@
     { name: "疲劳缓解", cat: "meditate", also: "relax", guide: "guide_fatigue", mins: 23, desc: "23 分钟放松练习，5 Hz Theta 伴海浪",
       beat: 5, carrier: 190, volume: 13, timerMin: 26, bgVol: 16, musicVol: 0, music: null, guideVol: 80,
       carrierVols: [62,56,48,34,20,10,4,0,0,0], layers: L({}), nature: N({ waves: true }) },
-    { name: "降低焦虑", cat: "meditate", guide: "guide_anxiety", mins: 15, desc: "15 分钟慈心练习，8 Hz Alpha 伴雨声",
+    { name: "降低焦虑", cat: "meditate", guide: "guide_anxiety", mins: 15, desc: "15 分钟慈心练习，8 Hz Alpha 伴海浪",
       beat: 8, carrier: 200, volume: 13, timerMin: 18, bgVol: 16, musicVol: 0, music: null, guideVol: 80,
-      carrierVols: [56,52,48,40,28,18,10,4,0,0], layers: L({}), nature: N({ forestrain: true }) }
+      carrierVols: [56,52,48,40,28,18,10,4,0,0], layers: L({}), nature: N({ waves: true }) }
   ];
   // 各音频的响度归一化系数：背景声与音乐拉到约 -24 dBFS，人声约 -16 dBFS（按有声段 RMS 实测）
   var AUDIO_GAIN = { waves: 2.79, stream: 2.45, birds: 2.75, forestrain: 3.93, thunder: 1.51, crickets: 2.15, fireplace: 1.58, classroom: 0.5, heavyrain: 0.36, library: 3.85, studyroom: 6.1,
@@ -2587,7 +2587,8 @@
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     var hadSW = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener("controllerchange", function(){
-      if (hadSW) { location.reload(); }
+      // 新版本接管后刷新页面；正在播放时不打断，等下次打开再用新版
+      if (hadSW && !state.playing) { location.reload(); }
     });
     navigator.serviceWorker.register("./binaural-sw.js", { updateViaCache: "none" }).catch(function(){});
   }

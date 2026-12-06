@@ -1,11 +1,10 @@
-﻿const CACHE = "binaural-v17";
+const CACHE = "binaural-v18";
 const AUDIO_CACHE = "binaural-audio-v4";
 const ASSETS = [
   "./binaural-beats.html", "./binaural.webmanifest",
   "./icon-180.png", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png",
   "./audio/breath-inhale.mp3", "./audio/breath-hold.mp3", "./audio/breath-exhale.mp3"
 ];
-const pending = new Set();
 
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }).then(function(){ return self.skipWaiting(); }));
@@ -19,19 +18,13 @@ self.addEventListener("activate", function(e){
 
 function isAudio(url){ return /\/audio\/[^/]+\.(mp3|m4a)$/i.test(new URL(url).pathname); }
 
-// 后台把整份音频存进缓存（<audio> 发的是分段请求，206 不能直接缓存）
-function cacheWhole(url){
-  if (pending.has(url)) { return Promise.resolve(); }
-  pending.add(url);
-  return caches.open(AUDIO_CACHE).then(function(c){
-    return c.match(url).then(function(hit){
-      if (hit) { return; }
-      return fetch(url).then(function(resp){
-        if (resp && resp.status === 200) { return c.put(url, resp); }
-      });
-    });
-  }).catch(function(){}).then(function(){ pending.delete(url); });
+// 已缓存的音频地址（fetch 事件里必须同步判断是否拦截）
+const cachedSet = new Set();
+function loadCachedSet(){
+  return caches.open(AUDIO_CACHE).then(function(c){ return c.keys(); })
+    .then(function(reqs){ reqs.forEach(function(r){ cachedSet.add(r.url); }); }).catch(function(){});
 }
+loadCachedSet();
 
 // 用缓存里的整份文件回应 Range 请求（iOS Safari 播放媒体必须拿到 206）
 function rangeResponse(full, rangeHeader){
@@ -82,18 +75,20 @@ self.addEventListener("fetch", function(e){
   if (isAudio(req.url)) {
     var url = req.url.split("#")[0];
     var range = req.headers.get("range");
+    // <audio> 的分段请求：已缓存才由 SW 回应，否则完全不拦截，交给浏览器原生边下边播。
+    // 以前由 SW 转发分段请求并在后台再整份下载一次，慢网下几秒后请求会被中断（播放报网络错误）。
+    if (range && !cachedSet.has(url)) { return; }
     e.respondWith(caches.match(url).then(function(hit){
       if (hit) { return range ? rangeResponse(hit, range) : hit; }
       if (!range) {
         return fetch(req).then(function(resp){
           if (resp && resp.status === 200) {
             var copy = resp.clone();
-            caches.open(AUDIO_CACHE).then(function(c){ return c.put(url, copy); }).catch(function(){});
+            caches.open(AUDIO_CACHE).then(function(c){ return c.put(url, copy); }).then(function(){ cachedSet.add(url); }).catch(function(){});
           }
           return resp;
         }).catch(function(){ return new Response(null, { status: 504 }); });
       }
-      e.waitUntil(cacheWhole(url));
       return fetch(req).catch(function(){ return new Response(null, { status: 504 }); });
     }));
     return;

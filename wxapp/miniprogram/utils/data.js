@@ -52,9 +52,9 @@ const MODES = [
   { name: "疲劳缓解", cat: "meditate", also: "relax", guide: "guide_fatigue", mins: 23, desc: "23 分钟放松练习，5 Hz Theta 伴海浪",
     beat: 5, carrier: 190, volume: 13, timerMin: 26, bgVol: 16, musicVol: 0, music: null, guideVol: 80,
     carrierVols: [62,56,48,34,20,10,4,0,0,0], layers: L({}), nature: N({ waves: true }) },
-  { name: "降低焦虑", cat: "meditate", guide: "guide_anxiety", mins: 15, desc: "15 分钟慈心练习，8 Hz Alpha 伴雨声",
+  { name: "降低焦虑", cat: "meditate", guide: "guide_anxiety", mins: 15, desc: "15 分钟慈心练习，8 Hz Alpha 伴海浪",
     beat: 8, carrier: 200, volume: 13, timerMin: 18, bgVol: 16, musicVol: 0, music: null, guideVol: 80,
-    carrierVols: [56,52,48,40,28,18,10,4,0,0], layers: L({}), nature: N({ forestrain: true }) }
+    carrierVols: [56,52,48,40,28,18,10,4,0,0], layers: L({}), nature: N({ waves: true }) }
 ];
 
 const CATS = [
