@@ -166,7 +166,6 @@ Page({
     });
     bgm.onPause(userStop);
     bgm.onError((err) => {
-      this.bgErr = "bgm:" + JSON.stringify(err);
       if (!this.bg) { return; }
       // 多半是临时链接过期：换新链接，从原位置续播（每段最多重试 3 次）
       if ((this.bg.retry || 0) < 3) {
@@ -200,7 +199,6 @@ Page({
       bgm.startTime = Math.max(0, Math.floor(offset));
       bgm.src = url;
     }).catch((err) => {
-      this.bgErr = "url:" + (err && (err.errMsg || err.message));
       if (!this.bg || this.bg.file !== file) { return; }
       wx.showToast({ title: "整段音频加载失败，已改用实时播放（锁屏会暂停）", icon: "none", duration: 3000 });
       this.bg = null;
@@ -315,7 +313,6 @@ Page({
   // 改了场景参数：睡眠预混不再对应，切回实时混音（锁屏会暂停）
   markCustom() {
     if (this.customized) { return; }
-    this.bgErr = this.bgErr || "custom";
     this.customized = true;
     if (this.bg && this.playing) {
       wx.showToast({ title: "已按你的调整实时播放，锁屏后会暂停", icon: "none", duration: 2500 });
