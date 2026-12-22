@@ -23,20 +23,22 @@
 
   <!-- 正在播放（紧凑） -->
   <view class="hero">
+    <canvas type="2d" id="wave" class="wave"></canvas>
     <view class="eyebrow"><view class="dot"></view><text>{{bandText}}</text></view>
-    <view class="title">{{title}}</view>
+    <view id="heroTitle" class="title"><text id="titleText">{{title}}</text></view>
     <view class="desc">{{desc}}</view>
     <view class="ctrl">
       <view class="stat"><text class="num">{{beatText}}</text><text class="lab">拍频 Hz</text></view>
-      <view class="player-wrap">
-        <view class="ring" style="--deg:{{ringDeg}}deg"></view>
+      <view id="player" class="player-wrap {{canSeek ? 'can-seek' : ''}} {{dragging ? 'dragging' : ''}}" bindtouchstart="onRingStart" catchtouchmove="onRingMove" bindtouchend="onRingEnd" bindtouchcancel="onRingEnd">
         <view class="halo"></view>
+        <view class="ring" style="--deg:{{ringDeg}}deg"></view>
+        <view wx:if="{{canSeek}}" class="knob-arm" style="transform:rotate({{ringDeg}}deg)"><view class="knob"></view></view>
         <view class="play {{playing ? 'stop' : ''}}" bindtap="onPlayTap" hover-class="pressed">
           <view wx:if="{{!playing}}" class="tri"></view>
           <view wx:else class="bars"><view></view><view></view></view>
         </view>
       </view>
-      <view class="stat tap" bindtap="onTimerTap" hover-class="pressed"><text class="num">{{timerLabel}}</text><text class="lab">定时 ▾</text></view>
+      <view class="stat tap" bindtap="onTimerTap" hover-class="pressed"><text class="num">{{dragging ? dragText : timerLabel}}</text><text class="lab">{{dragging ? '松手跳转' : '定时 ▾'}}</text></view>
     </view>
     <view class="breath-entry" bindtap="onBreathEntry" hover-class="pressed">
       <view class="be-ico"><view></view></view>

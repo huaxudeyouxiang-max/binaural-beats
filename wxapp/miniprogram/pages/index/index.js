@@ -1,6 +1,7 @@
 const D = require("../../utils/data.js");
 const engine = require("../../utils/engine.js");
 const loader = require("../../utils/loader.js");
+const Wave = require("../../utils/wave.js");
 
 const TIMER_OPTS = [0, 15, 30, 45, 60, 90];
 const CFG_KEY = "bw-cfgs";
@@ -31,7 +32,8 @@ Page({
     cats: D.CATS, cat: "sleep", catSub: D.CATS[0].sub,
     modes: [], modeName: D.MODES[0].name,
     title: "", desc: "", bandKey: "delta", bandText: "", beatText: "1.0",
-    playing: false, stateText: "已停止", timerLabel: "不限", ringDeg: 360, timerNote: "",
+    playing: false, stateText: "已停止", timerLabel: "不限", ringDeg: 0, timerNote: "",
+    canSeek: false, dragging: false, dragText: "",
     dockSub: "", loadingText: "",
     st: {},
     natureList: [], noiseList: [], musicGroups: [], presets: [], layerRows: [],
@@ -81,7 +83,25 @@ Page({
     this.refresh();
   },
 
-  onHide() { this.saveLast(); },
+  onReady() {
+    this.wave = Wave.create("#wave", [
+      { anchor: "#player", amp: 51, strands: 4, fill: true },
+      { anchor: "#heroTitle", style: "mist", noMist: true, amp: 7, spread: 30, dotCount: 48, gap: "#titleText", lag: 1.6, speed: 0.7 }
+    ]);
+    this.waveSync();
+    this.wave.start();
+  },
+  onShow() { this._hidden = false; this.waveSync(); },
+  onHide() { this.saveLast(); this._hidden = true; if (this.wave) { this.wave.stop(); } },
+
+  // 光波跟随播放状态、拍频、总音量；呼吸浮层盖住时暂停绘制
+  waveSync() {
+    if (!this.wave) { return; }
+    this.wave.set({ playing: this.playing, beat: this.st.beat, vol: this.st.masterVol });
+    // 标题变了（换场景/进入呼吸）重新量文字宽度，光带避开文字
+    if (this._waveTitle !== this.data.title) { this._waveTitle = this.data.title; setTimeout(() => this.wave && this.wave.measure(), 50); }
+    if (this.br.active || this._hidden) { this.wave.stop(); } else { this.wave.start(); }
+  },
 
   // ---------- 声音通路 ----------
   // 安卓切后台后不允许再新起后台播放，所以睡眠类场景（有预混音频、参数未改动、不在呼吸中）
@@ -227,6 +247,7 @@ Page({
     this.saveLast();
     try { wx.offAppHide(this._onAppHide); wx.offAppShow(this._onAppShow); } catch (e) {}
     clearInterval(this.timer); clearInterval(this.brTimer);
+    if (this.wave) { this.wave.stop(); }
     engine.destroy();
   },
 
@@ -250,17 +271,20 @@ Page({
     let title = this.modeName || this.customName || "自定义";
     let desc = mode ? mode.desc : "自定义组合 · " + st.beat.toFixed(1) + " Hz " + bd.name + "，下方调音台可以继续微调。";
     if (this.br.active) { title = D.BREATHS[this.br.key].name; desc = "跟着光圈呼吸：" + D.BREATHS[this.br.key].desc + "。"; }
-    let timerLabel = "不限", frac = 1, note = "";
+    let timerLabel = "不限", frac = 0, note = "";
     if (st.timerMin) {
       if (this.playing && this.deadline) {
         const left = this.deadline - Date.now();
         timerLabel = fmtLeft(left);
-        frac = Math.max(0, left) / (st.timerMin * 60000);
+        frac = 1 - Math.max(0, left) / (st.timerMin * 60000);
         if (left <= 0 && gs.playing) { note = "定时已到，冥想引导结束后停止"; }
       } else { timerLabel = st.timerMin + " 分"; }
     }
     let sub = st.beat.toFixed(1) + " Hz · " + bd.name;
-    if (this.playing && st.timerMin) { sub += " · 剩 " + fmtLeft(this.deadline - Date.now()); }
+    const dg = this.drag && this.drag.on ? this.drag : null;
+    if (dg) { frac = dg.f; }
+    if (dg) { sub = "进度 " + fmtLeft(dg.f * dg.T) + " / " + fmtLeft(dg.T); }
+    else if (this.playing && st.timerMin) { sub += " · 剩 " + fmtLeft(this.deadline - Date.now()); }
     else if (!this.playing && st.timerMin) { sub += " · 定时 " + st.timerMin + " 分钟"; }
 
     const catModes = D.MODES.filter((m) => (m.guide ? m.cat === this.cat || m.also === this.cat : m.cat === this.cat || m.also === this.cat))
@@ -282,8 +306,9 @@ Page({
       title: title, desc: desc, bandKey: bd.key, bandText: bd.name + " · " + bd.label, beatText: st.beat.toFixed(1),
       playing: this.playing, stateText: this.playing ? "播放中" : "已停止",
       timerLabel: timerLabel, ringDeg: Math.round(360 * Math.max(0, Math.min(1, frac))), timerNote: note,
+      canSeek: this.canSeek(), dragging: !!dg, dragText: dg ? fmtLeft((1 - dg.f) * dg.T) : "",
       // 状态文字统一放在底部播放条，避免页面中部出现/消失一行导致卡片跳动
-      dockSub: note || this.data.loadingText || (this.bg ? sub + " · 锁屏可播" : sub),
+      dockSub: dg ? sub : note || this.data.loadingText || (this.bg ? sub + " · 锁屏可播" : sub),
       st: st,
       natureList: D.NATURE.map((n) => ({ key: n.key, label: n.label, on: !!st.nature[n.key] })),
       noiseList: D.NOISE.map((n) => ({ key: n.key, label: n.label, on: !!st.layers[n.key] })),
@@ -298,6 +323,7 @@ Page({
         : ASK_CATS[this.askCat()] ? "播放前可选 · " + D.BREATHS[st.breathKey].short + " " + st.breathMin + " 分钟"
         : st.breathOn ? "已开启 · " + D.BREATHS[st.breathKey].short + " " + st.breathMin + " 分钟" : "未开启，点此设置"
     });
+    this.waveSync();
   },
 
   syncOpts(extra) {
@@ -486,6 +512,84 @@ Page({
   },
   onTab(e) { this.setData({ tab: e.currentTarget.dataset.k }); },
   toggleLayers() { this.setData({ showLayers: !this.data.showLayers }); },
+
+  // ---------- 进度环拖动 ----------
+  // 进度 = 已播时长 / 定时总长；拖动后改定时截止点，并让正在放的音频同步前后跳
+  canSeek() { return !!(this.playing && this.st.timerMin && this.deadline && !this.br.active); },
+
+  ringFrac(x, y, prev) {
+    const d = this.drag;
+    let a = Math.atan2(x - d.cx, d.cy - y);      // 12 点方向为 0，顺时针增大
+    if (a < 0) { a += Math.PI * 2; }
+    let f = a / (Math.PI * 2);
+    // 不允许越过 12 点从头跳到尾（或反过来）
+    if (prev != null) {
+      if (prev > 0.75 && f < 0.25) { f = 1; }
+      else if (prev < 0.25 && f > 0.75) { f = 0; }
+    }
+    return f;
+  },
+
+  onRingStart(e) {
+    const t = e.touches && e.touches[0];
+    if (!t) { return; }
+    const d = { on: false, x: t.clientX, y: t.clientY };
+    this.drag = d;
+    wx.createSelectorQuery().select("#player").boundingClientRect((r) => {
+      if (this.drag !== d || !r) { return; }
+      d.cx = r.left + r.width / 2; d.cy = r.top + r.height / 2;
+      if (Math.hypot(d.x - d.cx, d.y - d.cy) < 40) { this.drag = null; return; }   // 点在播放键上
+      if (!this.canSeek()) {
+        this.drag = null;
+        if (this.playing) {
+          wx.showToast({ title: this.br.active ? "呼吸练习结束后可以调进度" : "设置定时后可以拖动进度", icon: "none" });
+        }
+        return;
+      }
+      d.T = this.st.timerMin * 60000;
+      d.f = this.ringFrac(d.x, d.y, null);
+      d.on = true;
+      wx.vibrateShort && wx.vibrateShort({ type: "light" });
+      this.refresh();
+    }).exec();
+  },
+
+  onRingMove(e) {
+    const d = this.drag, t = e.touches && e.touches[0];
+    if (!t || !d) { return; }
+    d.x = t.clientX; d.y = t.clientY;
+    if (!d.on) { return; }
+    d.f = this.ringFrac(d.x, d.y, d.f);
+    if (this._dt) { return; }
+    this._dt = setTimeout(() => { this._dt = null; if (this.drag && this.drag.on) { this.refresh(); } }, 40);
+  },
+
+  onRingEnd() {
+    const d = this.drag;
+    this.drag = null;
+    if (d && d.on && this.canSeek()) { this.seekTo(d.f); }
+    this.refresh();
+  },
+
+  seekTo(f) {
+    const T = this.st.timerMin * 60000, now = Date.now();
+    const delta = (f * T - (T - (this.deadline - now))) / 1000;   // 要前后跳的秒数
+    this.deadline = now + (1 - f) * T;
+    if (this.bg && !this.bg.prelude) {
+      // 整段预混：后台播放器直接跳
+      let dur = 0;
+      try { dur = this.bgm.duration || 0; } catch (e) {}
+      let pos = this.bgPos() + delta;
+      pos = Math.max(0, dur > 2 ? Math.min(pos, dur - 2) : pos);
+      this._bgQuiet = true;
+      setTimeout(() => { this._bgQuiet = false; }, 800);
+      try { this.bgm.seek(pos); } catch (e) {}
+    } else if (this.st.guide && engine.guideState().key) {
+      // 实时混音：人声引导跟着跳（背景声是循环的，不需要跳）
+      engine.guideSeek(engine.guidePos() + delta);
+    }
+    this.tick();
+  },
 
   // ---------- 呼吸调节法 ----------
   onBreathKey(e) { this.st.breathKey = e.currentTarget.dataset.k; this.refresh(); },

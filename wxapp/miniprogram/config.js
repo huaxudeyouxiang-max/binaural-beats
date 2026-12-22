@@ -6,5 +6,5 @@ module.exports = {
   USE_CLOUD: true,
   URL_FUNC: "audioUrl",
   DEV_BASE: "https://huaxudeyouxiang-max.github.io/binaural-beats/audio/",
-  VERSION: "1.0.0"
+  VERSION: "1.0.1"
 };
